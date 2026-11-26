@@ -1,0 +1,23 @@
+{{- if and .Values.navigator.enabled (include "cp4i-lib.inWave" (list . "2")) }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $n := .Values.navigator }}
+{{- $args := dict "root" . "key" "navigator" "kind" "PlatformNavigator" "example" $n.almExample }}
+{{- $spec := dict
+      "license" (dict "accept" true "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $n.license) $args)))
+      "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $n.version) $args))
+      "replicas" ($n.replicas | int)
+      "integrationAssistant" (dict "enabled" $n.integrationAssistant.enabled) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($n.extraSpec | default dict)) }}
+apiVersion: integration.ibm.com/v1beta1
+kind: PlatformNavigator
+metadata:
+  name: {{ $n.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

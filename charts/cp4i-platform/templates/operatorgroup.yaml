@@ -1,0 +1,20 @@
+{{- if and (include "cp4i-lib.inWave" (list . "1")) (eq (include "cp4i-lib.scope" .) "namespace") .Values.operatorGroup.create }}
+{{- $existing := lookup "operators.coreos.com/v1" "OperatorGroup" .Release.Namespace "" }}
+{{- range (default (dict) $existing).items }}
+{{- if ne .metadata.name $.Values.operatorGroup.name }}
+{{- fail (printf "OperatorGroup %s already exists in %s: OLM allows a single one per namespace. Set operatorGroup.create=false or operatorGroup.name=%s." .metadata.name $.Release.Namespace .metadata.name) }}
+{{- end }}
+{{- end }}
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: {{ .Values.operatorGroup.name }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  targetNamespaces:
+    - {{ .Release.Namespace }}
+{{- end }}

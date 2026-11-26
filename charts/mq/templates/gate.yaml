@@ -1,0 +1,4 @@
+{{- if and .Values.gate.enabled (include "cp4i-lib.inWave" (list . "1")) }}
+{{- $reqs := concat (list (dict "type" "csv" "key" "mq")) (.Values.gate.extraRequires | default list) }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{- end }}

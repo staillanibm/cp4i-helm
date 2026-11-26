@@ -1,0 +1,7 @@
+# Offline rendering / linting only: no lookup is possible without a cluster.
+global:
+  license:
+    accept: true
+queueManagerDefaults:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY

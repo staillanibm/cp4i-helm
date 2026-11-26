@@ -1,0 +1,67 @@
+# =============================================================================
+# mq – IBM MQ queue managers.
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# deployment.wave
+#   "1"   Subscription (scope=namespace) + gate (waits for the MQ operator)
+#   "2"   QueueManagers and their MQSC / INI ConfigMaps
+#   "all" everything in one release (Argo CD, or operator already installed)
+# =============================================================================
+
+deployment:
+  wave: "all"
+
+global:
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  license:
+    accept: false             # must be set to true explicitly
+  # versions: {}              # from versions/<channel>.yaml
+
+# Defaults applied to every entry of queueManagers (entries override them).
+queueManagerDefaults:
+  # Empty = read from the installed operator (alm-example below).
+  # Mandatory when rendering offline or with Argo CD.
+  version: ""
+  license: ""
+  almExample: quickstart-cp4i
+  use: NonProduction          # Production | NonProduction | Development
+  availability: SingleInstance  # SingleInstance | NativeHA
+  storage:
+    type: ephemeral           # ephemeral | persistent-claim
+    size: 2Gi
+    class: ""                 # empty = cluster default StorageClass
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: 500m, memory: 1Gi }
+  web:
+    enabled: true
+  # Inline MQSC / qm.ini content, mounted from a generated ConfigMap.
+  mqsc: ""
+  ini: ""
+  # Extra environment variables of the qmgr container.
+  env: []
+  # Merged last into spec, for any field not exposed above.
+  extraSpec: {}
+
+queueManagers:
+  - name: qm1                 # CR name
+    qmName: QM1               # queue manager name (default: name, upper-cased)
+    mqsc: |
+      DEFINE QLOCAL('DEMO.Q') REPLACE
+
+gate:
+  enabled: true
+  timeoutSeconds: 1500
+  image: ""
+  readOperatorNamespace: true
+  # Extra prerequisites, e.g.:
+  # - type: resource
+  #   apiGroup: integration.ibm.com
+  #   resource: platformnavigators
+  #   name: cp4i-navigator
+  #   for: condition=Ready
+  extraRequires: []

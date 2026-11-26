@@ -1,0 +1,7 @@
+{{- if and .Values.gate.enabled (include "cp4i-lib.inWave" (list . "1")) }}
+{{- $reqs := list (dict "type" "csv" "key" "commonServices") }}
+{{- if .Values.navigator.enabled }}
+{{- $reqs = append $reqs (dict "type" "csv" "key" "navigator") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{- end }}

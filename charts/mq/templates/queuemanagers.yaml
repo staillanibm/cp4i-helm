@@ -1,0 +1,45 @@
+{{- if include "cp4i-lib.inWave" (list . "2") }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- range $entry := .Values.queueManagers }}
+{{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
+{{- $args := dict "root" $ "key" "mq" "kind" "QueueManager" "example" $qm.almExample }}
+{{- $storage := dict "type" $qm.storage.type }}
+{{- if eq $qm.storage.type "persistent-claim" }}
+{{- $_ := set $storage "size" $qm.storage.size }}
+{{- with $qm.storage.class }}{{ $_ := set $storage "class" . }}{{ end }}
+{{- end }}
+{{- $queueManager := dict
+      "name" $qm.qmName
+      "availability" (dict "type" $qm.availability)
+      "resources" $qm.resources
+      "storage" (dict "queueManager" $storage) }}
+{{- if $qm.mqsc }}
+{{- $_ := set $queueManager "mqsc" (list (dict "configMap" (dict "name" (include "mq.configMapName" (dict "qm" $qm.name "suffix" "mqsc")) "items" (list "config.mqsc")))) }}
+{{- end }}
+{{- if $qm.ini }}
+{{- $_ := set $queueManager "ini" (list (dict "configMap" (dict "name" (include "mq.configMapName" (dict "qm" $qm.name "suffix" "ini")) "items" (list "config.ini")))) }}
+{{- end }}
+{{- $spec := dict
+      "license" (dict "accept" true "use" $qm.use "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $qm.license) $args)))
+      "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $qm.version) $args))
+      "web" (dict "enabled" $qm.web.enabled)
+      "queueManager" $queueManager }}
+{{- with $qm.env }}
+{{- $_ := set $spec "template" (dict "pod" (dict "containers" (list (dict "name" "qmgr" "env" .)))) }}
+{{- end }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($qm.extraSpec | default dict)) }}
+---
+apiVersion: mq.ibm.com/v1beta1
+kind: QueueManager
+metadata:
+  name: {{ $qm.name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}
+{{- end }}

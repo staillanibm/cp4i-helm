@@ -1,0 +1,46 @@
+# =============================================================================
+# cp4i-cluster – installed once per cluster, by a cluster administrator.
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+# =============================================================================
+
+global:
+  operators:
+    # namespace | cluster -- must be the same value for every chart.
+    #   namespace: this chart only creates the CatalogSources.
+    #   cluster  : it also owns every Subscription, in clusterNamespace.
+    scope: namespace
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  # versions: {}   # from versions/<channel>.yaml
+
+catalogs:
+  # Keys of global.versions to create a CatalogSource for. Empty = all of them.
+  include: []
+  exclude: []
+  # Catalog polling interval (empty = never poll, recommended with digests).
+  updateInterval: ""
+
+# Used only with global.operators.scope=cluster.
+clusterOperators:
+  # Keys of global.versions to subscribe cluster-wide.
+  subscribe:
+    - commonServices
+    - navigator
+    - mq
+    # - datapower
+    # - apiconnect
+    # - appconnect
+    # - eem
+    # - assetRepo
+    # - integrationMonitoring
+  # Foundational services namespace for a cluster-wide install.
+  commonServicesNamespace:
+    create: true
+    name: ibm-common-services
+
+gate:
+  enabled: true
+  timeoutSeconds: 1500
+  # Image providing `oc` (default: the OpenShift cli ImageStream).
+  image: ""

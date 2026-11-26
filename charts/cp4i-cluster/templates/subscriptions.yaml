@@ -1,0 +1,18 @@
+{{- if include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "cluster") }}
+{{- if and .Values.clusterOperators.commonServicesNamespace.create (has "commonServices" .Values.clusterOperators.subscribe) }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.clusterOperators.commonServicesNamespace.name }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    helm.sh/resource-policy: keep
+{{- end }}
+{{- range $key := .Values.clusterOperators.subscribe }}
+---
+{{ include "cp4i-lib.subscription" (dict "root" $ "key" $key "syncWave" "1") }}
+{{- end }}
+{{- end }}

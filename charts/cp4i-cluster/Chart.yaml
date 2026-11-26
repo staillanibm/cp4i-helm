@@ -1,0 +1,9 @@
+apiVersion: v2
+name: cp4i-cluster
+description: Cluster-level layer of IBM Cloud Pak for Integration - operator CatalogSources and, with operators.scope=cluster, the cluster-wide Subscriptions.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

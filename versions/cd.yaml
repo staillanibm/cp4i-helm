@@ -1,0 +1,85 @@
+# CP4I CD operator catalogs.
+# release = operator (catalog) version, NOT the product version.
+# channel: empty = package default channel; set it (e.g. v3.2) to pin.
+# Usage: helm ... -f versions/cd.yaml
+global:
+  cp4iVersion: CD
+  versions:
+    commonServices:
+      release: "4.19.4"
+      package: ibm-common-service-operator
+      channel: ""
+      catalog:
+        name: opencloud-operators
+        displayName: ibm-cp-common-services-4.19.4
+        image: icr.io/cpopen/ibm-common-service-catalog@sha256:baa9101e387dc789c1954bb4462154f1abca0f20dda4c463964b938658feb261
+    navigator:
+      release: "9.0.1"
+      package: ibm-integration-platform-navigator
+      channel: ""
+      catalog:
+        name: ibm-integration-platform-navigator-catalog
+        displayName: ibm-integration-platform-navigator-9.0.1
+        image: icr.io/cpopen/ibm-integration-platform-navigator-catalog@sha256:856bf637b5f7d212d3eabfca90b38f7a209d61d8a513b23d22435c96e15ec0ed
+    assetRepo:
+      release: "2.1.4"
+      package: ibm-integration-asset-repository
+      channel: ""
+      catalog:
+        name: ibm-integration-asset-repository-catalog
+        displayName: ibm-integration-asset-repository-2.1.4-linux-amd64
+        image: icr.io/cpopen/ibm-integration-asset-repository-catalog@sha256:4bf29db2774328a763772330431165936cb6a80ea0ce06e0fa8f91568618f23f
+        grpcPodConfig:
+          nodeSelector:
+            kubernetes.io/arch: amd64
+    datapower:
+      release: "1.18.8"
+      package: datapower-operator
+      channel: ""
+      catalog:
+        name: ibm-datapower-operator-catalog
+        displayName: ibm-datapower-operator-1.18.8
+        image: icr.io/cpopen/datapower-operator-catalog@sha256:330dc292408ece099d8bc9960cd820076bc71bced31a5381dd79293ec4dd9679
+    apiconnect:
+      release: "8.4.0"
+      package: ibm-apiconnect
+      channel: ""
+      catalog:
+        name: ibm-apiconnect-catalog
+        displayName: ibm-apiconnect-8.4.0
+        image: icr.io/cpopen/ibm-apiconnect-catalog@sha256:3dc74554059b962bd89a230f98151af801885c7d873b28e18a78e189d842755e
+    mq:
+      release: "4.1.0"
+      package: ibm-mq
+      channel: ""
+      catalog:
+        name: ibmmq-operator-catalogsource
+        displayName: ibm-mq-4.1.0
+        image: icr.io/cpopen/ibm-mq-operator-catalog@sha256:03cd2146ae543a672bd0c79bffdd0883efe2c7e886265323bd709ca635a351ab
+    appconnect:
+      release: "13.7.0"
+      package: ibm-appconnect
+      channel: ""
+      catalog:
+        name: appconnect-operator-catalogsource
+        displayName: ibm-appconnect-13.7.0
+        image: icr.io/cpopen/appconnect-operator-catalog@sha256:1aa60bc04039b563dddc72fc75e82561725dfe66353e6147ab5d0d6de095b082
+    eem:
+      release: "11.9.1"
+      package: ibm-eventendpointmanagement
+      channel: ""
+      catalog:
+        name: ibm-eventendpointmanagement-catalog
+        displayName: ibm-eventendpointmanagement-11.9.1
+        image: icr.io/cpopen/ibm-eventendpointmanagement-operator-catalog@sha256:3e8cdcca83c2ab59f49947b0fc08620505454dc3fb4f638bbeb2fcd62246a761
+    integrationMonitoring:
+      release: "1.0.2"
+      package: ibm-integration-monitoring
+      channel: ""
+      catalog:
+        name: ibm-integration-monitoring-catalog
+        displayName: ibm-integration-monitoring-1.0.2-linux-amd64
+        image: icr.io/cpopen/ibm-integration-monitoring-catalog@sha256:2c8d90acbf0d7ae4ef79980d0417e1a6a5b61c672fe6ddf94645a76972ff62fb
+        grpcPodConfig:
+          nodeSelector:
+            kubernetes.io/arch: amd64

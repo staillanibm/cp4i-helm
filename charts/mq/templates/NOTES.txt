@@ -1,0 +1,8 @@
+mq {{ .Chart.Version }} – release {{ .Release.Name }}, wave {{ include "cp4i-lib.wave" . }}, operators.scope={{ include "cp4i-lib.scope" . }}.
+{{- if include "cp4i-lib.inWave" (list . "1") }}
+MQ operator ready (the gate succeeded) in {{ include "cp4i-lib.operatorNamespace" . }}.
+{{- end }}
+{{- if include "cp4i-lib.inWave" (list . "2") }}
+Queue managers: {{ range .Values.queueManagers }}{{ .name }} {{ end }}
+  oc get queuemanagers -n {{ .Release.Namespace }} -w
+{{- end }}

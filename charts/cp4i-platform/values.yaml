@@ -1,0 +1,55 @@
+# =============================================================================
+# cp4i-platform – installed once per CP4I namespace.
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# deployment.wave
+#   "1"   OperatorGroup + Subscriptions (scope=namespace) + gate
+#   "2"   PlatformNavigator
+#   "all" everything in one release (Argo CD, or when the operators are
+#         already installed: Helm cannot render CRs whose CRD does not exist)
+# =============================================================================
+
+deployment:
+  wave: "all"
+
+global:
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  license:
+    accept: false             # must be set to true explicitly
+  # versions: {}              # from versions/<channel>.yaml
+
+# scope=namespace only: the single OperatorGroup of the namespace.
+operatorGroup:
+  create: true
+  name: cp4i-og
+
+# scope=namespace only: subscribe the Foundational services operator here.
+commonServices:
+  subscribe: true
+
+navigator:
+  enabled: true
+  name: cp4i-navigator
+  replicas: 1
+  # Empty = read from the installed operator (alm-example below).
+  # Mandatory when rendering offline or with Argo CD.
+  version: ""
+  license: ""
+  almExample: integration-quickstart
+  integrationAssistant:
+    enabled: true
+  # Merged last into spec, for any field not exposed above.
+  extraSpec: {}
+
+gate:
+  enabled: true
+  timeoutSeconds: 1500
+  image: ""
+  # scope=cluster: also read CSVs in the operator namespace (needs rights to
+  # create a Role there). Set false if copied CSVs are enabled and you are
+  # not allowed to.
+  readOperatorNamespace: true

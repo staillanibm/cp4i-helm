@@ -1,0 +1,35 @@
+{{- if include "cp4i-lib.inWave" (list . "2") }}
+{{- range $entry := .Values.queueManagers }}
+{{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
+{{- if $qm.mqsc }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mq.configMapName" (dict "qm" $qm.name "suffix" "mqsc") }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+data:
+  config.mqsc: |
+    {{- $qm.mqsc | nindent 4 }}
+{{- end }}
+{{- if $qm.ini }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mq.configMapName" (dict "qm" $qm.name "suffix" "ini") }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+data:
+  config.ini: |
+    {{- $qm.ini | nindent 4 }}
+{{- end }}
+{{- end }}
+{{- end }}

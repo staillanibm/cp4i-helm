@@ -1,0 +1,10 @@
+{{- if and (include "cp4i-lib.inWave" (list . "1")) (include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product")) }}
+{{- if .Values.commonServices.subscribe }}
+---
+{{ include "cp4i-lib.subscription" (dict "root" . "key" "commonServices" "syncWave" "1") }}
+{{- end }}
+{{- if .Values.navigator.enabled }}
+---
+{{ include "cp4i-lib.subscription" (dict "root" . "key" "navigator" "syncWave" "1") }}
+{{- end }}
+{{- end }}
