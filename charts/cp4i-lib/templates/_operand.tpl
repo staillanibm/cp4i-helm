@@ -67,3 +67,35 @@ Args: root, key, kind, example, value (explicit override, may be empty).
 {{- $l -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+An image of the installed operator (CSV spec.relatedImages), unless an
+explicit value is given: the last relatedImage whose name starts with prefix.
+Args: root, key (versions matrix key), prefix, value (explicit image), owner.
+*/}}
+{{- define "cp4i-lib.relatedImage" -}}
+{{- if .value -}}
+{{- .value -}}
+{{- else -}}
+{{- $root := .root -}}
+{{- $v := include "cp4i-lib.versionEntry" (list $root .key) | fromYaml -}}
+{{- $csvPrefix := printf "%s." ($v.csvPrefix | default $v.package) -}}
+{{- $prefix := .prefix -}}
+{{- $image := "" -}}
+{{- range $ns := splitList " " (include "cp4i-lib.csvNamespaces" $root) -}}
+{{- if not $image -}}
+{{- range (default (dict) (lookup "operators.coreos.com/v1alpha1" "ClusterServiceVersion" $ns "")).items -}}
+{{- if and (hasPrefix $csvPrefix .metadata.name) (eq (default "" (.status).phase) "Succeeded") -}}
+{{- range (.spec.relatedImages | default list) -}}
+{{- if hasPrefix $prefix (.name | default "") -}}{{- $image = .image -}}{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- if not $image -}}
+{{- fail (printf "%s: no %s* image in the relatedImages of a Succeeded %s CSV (operator not installed yet, or rendering offline / in Argo CD). Set the image explicitly." .owner $prefix $csvPrefix) -}}
+{{- end -}}
+{{- $image -}}
+{{- end -}}
+{{- end -}}

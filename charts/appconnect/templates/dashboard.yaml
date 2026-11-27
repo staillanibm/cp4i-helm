@@ -1,0 +1,48 @@
+{{- if and .Values.dashboard.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Dashboard")) }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $d := .Values.dashboard }}
+{{- $args := dict "root" . "kind" "Dashboard" "example" $d.almExample "value" $d.license }}
+{{- $spec := dict
+      "license" (include "appconnect.license" $args | fromYaml)
+      "version" (include "appconnect.version" (merge (dict "value" $d.version) $args))
+      "replicas" ($d.replicas | int)
+      "displayMode" $d.displayMode
+      "api" (dict "enabled" $d.api)
+      "authentication" (dict "integrationKeycloak" (dict "enabled" true))
+      "authorization" (dict "integrationKeycloak" (dict "enabled" true))
+      "storage" (dict "type" "persistent-claim" "size" $d.storage.size "class" (include "cp4i-lib.storageClass" (dict "root" . "kind" "file" "value" $d.storage.class)))
+      "pod" (dict "containers" $d.containers) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($d.extraSpec | default dict)) }}
+apiVersion: appconnect.ibm.com/v1beta1
+kind: Dashboard
+metadata:
+  name: {{ $d.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "appconnect.labels" (dict "root" . "component" "dashboard") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- if $d.monitoringView }}
+---
+# Lets the Dashboard show the runtime metrics (OpenShift monitoring).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ $d.name }}-{{ include "cp4i-lib.namespace" . }}-cr-monitoring-view
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+subjects:
+  - kind: ServiceAccount
+    name: {{ $d.name }}-dash
+    namespace: {{ include "cp4i-lib.namespace" . }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-monitoring-view
+{{- end }}
+{{- end }}

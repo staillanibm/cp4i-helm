@@ -5,12 +5,12 @@
 {{- end }}
 {{- if include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "cluster") }}
 {{- range $key := .Values.clusterOperators.subscribe }}
-{{- $reqs = append $reqs (dict "type" "csv" "key" $key) }}
+{{- $reqs = append $reqs (dict "type" "csv" "key" $key "resync" true) }}
 {{- end }}
 {{- end }}
 {{- with .Values.certManager }}{{ if .enabled }}
 {{- if include "cp4i-cluster.certManagerManaged" $ }}
-{{- $reqs = append $reqs (dict "type" "csv" "package" .package "csvPrefix" "cert-manager-operator" "namespace" .operatorNamespace) }}
+{{- $reqs = append $reqs (dict "type" "csv" "package" .package "csvPrefix" "cert-manager-operator" "namespace" .operatorNamespace "resync" true) }}
 {{- end }}
 {{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "apps" "resource" "deployments" "name" "cert-manager-webhook" "namespace" .namespace "for" "condition=Available") }}
 {{- end }}{{ end }}

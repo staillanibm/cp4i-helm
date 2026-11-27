@@ -21,6 +21,9 @@ global:
   catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+    fileClass: ""             # RWX (CephFS, NFS…); no default
   # auto: render the instances once their API exists | always: unconditionally
   instances: auto
   # versions: {}              # from versions/<channel>.yaml
@@ -43,14 +46,17 @@ navigator:
   version: ""
   license: ""
   almExample: integration-quickstart
-  integrationAssistant:
-    enabled: true
-  # Merged last into spec, for any field not exposed above.
+  # Merged last into spec, for any field not exposed above. The optional
+  # fields depend on the operator release, e.g. the AI agents (9.0+, needs an
+  # AI service and the integration-agents-credentials secret):
+  #   extraSpec:
+  #     agents:
+  #       enabled: true
   extraSpec: {}
 
 gate:
   enabled: true
-  timeoutSeconds: 1500
+  timeoutSeconds: 1500        # helm --timeout must be longer (30m)
   image: ""
   # scope=cluster: also read CSVs in the operator namespace (needs rights to
   # create a Role there). Set false if copied CSVs are enabled and you are

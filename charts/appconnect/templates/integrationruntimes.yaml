@@ -1,0 +1,74 @@
+{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/IntegrationRuntime") }}
+{{- range $entry := .Values.integrationRuntimes }}
+{{- include "cp4i-lib.requireLicenseAccept" $ }}
+{{- $ir := include "appconnect.ir" (dict "root" $ "ir" $entry) | fromYaml }}
+{{- $args := dict "root" $ "kind" "IntegrationRuntime" "example" $ir.almExample "value" $ir.license "use" $ir.use }}
+{{- $configs := $ir.configurations | default list }}
+{{- if ($ir.monitoring).enabled }}
+{{- $configs = concat $configs (list $ir.monitoring.vaultConfiguration $ir.monitoring.vaultKeyConfiguration) }}
+{{- end }}
+{{- if ($ir.mqClient).enabled }}
+{{- $configs = concat $configs (list (printf "%s.kdb" $.Values.mqClientKeystore.name) (printf "%s.sth" $.Values.mqClientKeystore.name)) }}
+{{- end }}
+{{- if include "appconnect.serverConfData" (dict "root" $ "ir" $ir) }}
+{{- $configs = append $configs (include "appconnect.serverConf" $ir.name) }}
+{{- end }}
+{{- /*
+The operator appends to spec.configurations the Configurations it creates for
+the runtime (<runtime>-ir-adminssl, <runtime>-mcp-ba-creds…, owned by the
+IntegrationRuntime). Keep them, in their order, at the end of the list: the
+upgrade then leaves them in place instead of removing them until the operator
+adds them back.
+*/}}
+{{- $ns := include "cp4i-lib.namespace" $ }}
+{{- with lookup "appconnect.ibm.com/v1beta1" "IntegrationRuntime" $ns $ir.name }}
+{{- range $name := (.spec.configurations | default list) }}
+{{- if not (has $name $configs) }}
+{{- $cfg := lookup "appconnect.ibm.com/v1beta1" "Configuration" $ns $name }}
+{{- range (($cfg.metadata).ownerReferences | default list) }}
+{{- if and (eq .kind "IntegrationRuntime") (eq .name $ir.name) .controller }}
+{{- $configs = append $configs $name }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- end }}
+{{- $spec := dict
+      "license" (include "appconnect.license" $args | fromYaml)
+      "version" (include "appconnect.version" (merge (dict "value" $ir.version) $args))
+      "replicas" ($ir.replicas | int)
+      "template" (dict "spec" (dict "containers" (list (dict "name" "runtime" "resources" $ir.resources)))) }}
+{{- with $ir.barURL }}{{ $_ := set $spec "barURL" . }}{{ end }}
+{{- /*
+BAR files of the chart's BAR server: same URL when a BAR changes, so a
+checksum on the pod restarts the runtime, which downloads them again.
+*/}}
+{{- if $.Values.barServer.enabled }}
+{{- $prefix := printf "http://%s-bars." $.Release.Name }}
+{{- $sums := list }}
+{{- range ($ir.barURL | default list) }}
+{{- if hasPrefix $prefix . }}
+{{- $sums = append $sums ($.Files.Get (printf "files/bars/%s" (base .)) | sha256sum) }}
+{{- end }}
+{{- end }}
+{{- with $sums }}
+{{- $_ := set $spec.template.spec "metadata" (dict "annotations" (dict "checksum/bars" (join "," . | sha256sum | trunc 16))) }}
+{{- end }}
+{{- end }}
+{{- with $configs }}{{ $_ := set $spec "configurations" (uniq .) }}{{ end }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($ir.extraSpec | default dict)) }}
+---
+apiVersion: appconnect.ibm.com/v1beta1
+kind: IntegrationRuntime
+metadata:
+  name: {{ $ir.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "appconnect.labels" (dict "root" $ "component" "integrationruntime") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}
+{{- end }}

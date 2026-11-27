@@ -12,4 +12,10 @@ global:
     scope: cluster
   license:
     # Set to true to accept the IBM license.
-    accept: false
+    accept: true
+  storage:
+    # Block storage (RWO): empty = the cluster default StorageClass.
+    blockClass: ""
+    # File storage (RWX), e.g. CephFS or NFS: required by App Connect
+    # (Dashboard, Designer mapping assist). No default.
+    fileClass: ocs-storagecluster-cephfs

@@ -1,7 +1,8 @@
 {{- if .Values.gate.enabled }}
-{{- $reqs := list (dict "type" "csv" "key" "commonServices") }}
+{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
+{{- $reqs := list (dict "type" "csv" "key" "commonServices" "resync" $own) }}
 {{- if .Values.navigator.enabled }}
-{{- $reqs = append $reqs (dict "type" "csv" "key" "navigator") }}
+{{- $reqs = append $reqs (dict "type" "csv" "key" "navigator" "resync" $own) }}
 {{- end }}
 {{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
 {{- end }}

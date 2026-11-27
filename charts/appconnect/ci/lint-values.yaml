@@ -1,0 +1,33 @@
+# Offline rendering / linting only: no lookup is possible without a cluster.
+global:
+  instances: always          # no cluster: render the instances anyway
+  license:
+    accept: true
+  storage:
+    blockClass: lint-block
+    fileClass: lint-file
+dashboard:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+switchServer:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+designer:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+integrationRuntimeDefaults:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+  monitoring:
+    endpoint: https://lint.svc:11801
+integrationRuntimes:
+  - name: lint-ir
+    barURL: [https://example.com/lint.bar]
+    monitoring:
+      enabled: true
+    mqClient:
+      enabled: true
+barServer:
+  enabled: true
+prepare:
+  image: cp.icr.io/cp/appc/ace-server-prod:lint

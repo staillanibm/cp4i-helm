@@ -58,3 +58,20 @@ true
 
 {{- define "mq.serverSecret" -}}{{ printf "%s-server-tls" .name | trunc 63 | trimSuffix "-" }}{{- end -}}
 {{- define "mq.clientsTrustSecret" -}}{{ printf "%s-clients-ca-trust-tls" .Release.Name | trunc 63 | trimSuffix "-" }}{{- end -}}
+
+
+{{/*
+ConfigMap holding the OpenShift service CA, for the queue managers that send
+traces. Not openshift-service-ca.crt: the MQ operator names the volume after
+the ConfigMap, and a volume name cannot contain dots.
+*/}}
+{{- define "mq.serviceCAConfigMap" -}}
+{{- printf "%s-service-ca" .Release.Name -}}
+{{- end -}}
+
+{{/* "true" if at least one queue manager sends traces. */}}
+{{- define "mq.monitoringUsed" -}}
+{{- range .Values.queueManagers -}}
+{{- if (include "mq.qm" (dict "root" $ "qm" .) | fromYaml).monitoring.enabled }}true{{ end -}}
+{{- end -}}
+{{- end -}}

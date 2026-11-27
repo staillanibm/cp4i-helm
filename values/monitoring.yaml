@@ -1,0 +1,32 @@
+# =============================================================================
+# monitoring – see charts/monitoring/values.yaml for every setting.
+# =============================================================================
+
+# Namespace of this chart. Empty = global.namespace (values/global.yaml).
+# The queue managers that send traces must be in the same namespace (token Secret).
+namespace: ""
+
+monitoring:
+  name: e2e-monitoring
+  almExample: e2em-02-medium
+  collector:
+    replicas: 2
+    resources:
+      requests: { cpu: 700m, memory: 3Gi }
+      limits: { cpu: 700m, memory: 3Gi }
+  datastore:
+    replicas: 3
+    resources:
+      requests: { cpu: "1", memory: 3Gi }
+      limits: { cpu: "1", memory: 3Gi }
+    storage:
+      data: { size: 16Gi }
+      deployment: { size: 4Gi }
+  ui:
+    replicas: 1
+    resources:
+      requests: { cpu: 600m, memory: 3Gi }
+      limits: { cpu: 600m, memory: 3Gi }
+  configurations:
+    ruleViolation:
+      schedule: '*/5 * * * *'

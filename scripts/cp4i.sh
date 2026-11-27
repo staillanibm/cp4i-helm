@@ -17,8 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CHANNEL="${CHANNEL:-cd}"
-PRODUCTS="${PRODUCTS:-cp4i-platform mq}"
-TIMEOUT="${TIMEOUT:-30m}"
+PRODUCTS="${PRODUCTS:-cp4i-platform monitoring mq appconnect}"
 VERSIONS="versions/${CHANNEL}.yaml"
 
 ok()   { echo "✓ $*"; }
@@ -63,10 +62,22 @@ chart_namespace() { # <chart>
   echo "$ns"
 }
 
-# The release is stored in the namespace of its resources.
+# The release is stored in the namespace of its resources. Helm returns at
+# once; follow_gate then streams the gate log until it ends.
 helm_install() { # <chart>
   # shellcheck disable=SC2046
-  helm upgrade --install "$1" "charts/$1" -n "$(chart_namespace "$1")" $(value_files "$1") --timeout "$TIMEOUT"
+  helm upgrade --install "$1" "charts/$1" -n "$(chart_namespace "$1")" $(value_files "$1") >/dev/null
+  follow_gate "$1"
+}
+
+follow_gate() { # <chart>
+  local ns job
+  ns=$(chart_namespace "$1")
+  job=$(oc get jobs -n "$ns" -l "app.kubernetes.io/instance=$1,app.kubernetes.io/component=gate" \
+    --sort-by=.metadata.creationTimestamp -o name | tail -1)
+  [ -n "$job" ] || return 0
+  oc logs -f "$job" -n "$ns" --pod-running-timeout=5m
+  [ "$(oc get "$job" -n "$ns" -o jsonpath='{.status.succeeded}')" = 1 ] || die "$1: gate failed (see above)."
 }
 
 ensure_namespace() { # <namespace>
@@ -84,7 +95,7 @@ cmd_install() {
   local ns; ns=$(chart_namespace "$1")
   ensure_namespace "$ns"
   step "$1 ($ns): operator"
-  helm_install "$1" >/dev/null
+  helm_install "$1"
   step "$1 ($ns): instances"
   helm_install "$1"
 }

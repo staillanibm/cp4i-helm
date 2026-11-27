@@ -1,0 +1,187 @@
+# =============================================================================
+# appconnect – IBM App Connect: Dashboard, Switch Server, Designer,
+# Configurations and IntegrationRuntimes.
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# One release holds the operator and its instances. The first
+# `helm upgrade --install` installs the operator (and waits for it), the next
+# one creates the instances: Helm cannot create a CR before its CRD exists.
+# =============================================================================
+
+# Namespace of this chart's resources. Empty = global.namespace.
+namespace: ""
+
+global:
+  # Namespace of the CP4I instances (and of the operators with scope=namespace).
+  # Empty = the helm release namespace (-n).
+  namespace: ""
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  license:
+    accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+    fileClass: ""             # RWX (CephFS, NFS…); no default
+  # auto: render the instances once their API exists | always: unconditionally
+  instances: auto
+  # versions: {}              # from versions/<channel>.yaml
+
+# License use of every instance (spec.license.use).
+use: CloudPakForIntegrationNonProduction
+
+# Version / license: empty = read from the installed operator (alm-example).
+# Mandatory when rendering offline or with Argo CD.
+dashboard:
+  enabled: true
+  name: ace-dashboard
+  version: ""
+  license: ""
+  almExample: db-01-quickstart
+  replicas: 1
+  displayMode: IntegrationRuntimes
+  api: true                     # REST API of the Dashboard
+  storage:
+    size: 5Gi
+    class: ""                   # file (RWX); empty = global.storage.fileClass
+  containers:
+    content-server:
+      resources:
+        requests: { cpu: 50m, memory: 50Mi }
+        limits: { memory: 512Mi }
+    control-ui:
+      resources:
+        requests: { cpu: 50m, memory: 125Mi }
+        limits: { memory: 512Mi }
+  # ClusterRoleBinding cluster-monitoring-view for the Dashboard service
+  # account: runtime metrics in the Dashboard.
+  monitoringView: true
+  extraSpec: {}
+
+# Runs the callable flows of the Designer.
+switchServer:
+  enabled: true
+  name: ace-switch-server
+  version: ""
+  license: ""
+  almExample: default
+  extraSpec: {}
+
+designer:
+  enabled: true
+  name: ace-designer-ai
+  version: ""
+  license: ""
+  almExample: des-01-quickstart-ma
+  replicas: 1
+  flowsOperationMode: local     # local | disabled
+  couchdb:
+    replicas: 1
+    storage:
+      size: 10Gi
+      class: ""                 # block; empty = global.storage.blockClass, then the cluster default
+  mappingAssist:
+    enabled: true
+    incrementalLearning:
+      enabled: true
+      schedule: Every 15 days
+      storageClass: ""          # file (RWX); empty = global.storage.fileClass
+  extraSpec: {}
+
+# Configurations (appconnect.ibm.com Configuration), each with one of:
+#   data:       plain text, encoded by the chart (barauth, serverconf, setdbparms…)
+#   contents:   base64 content, e.g. a zip (policyproject, generic)
+#   secretName: a Secret with key "configuration" (credentials)
+configurations: []
+# - name: public-barauth
+#   type: barauth
+#   description: BAR files from servers without authentication
+#   data: '{"authType":"BASIC_AUTH","credentials":{"username":"","password":""}}'
+
+# Defaults applied to every entry of integrationRuntimes (entries override them).
+integrationRuntimeDefaults:
+  version: ""
+  license: ""
+  almExample: ir-01-quickstart
+  use: ""                       # empty = use (above)
+  replicas: 1
+  resources:
+    requests: { cpu: 300m, memory: 368Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  barURL: []
+  configurations: []            # names of Configurations
+  # End-to-end monitoring (monitoring chart): OpenTelemetry traces of the flows
+  # to the Integration Monitoring instance, in the same namespace. The chart
+  # adds the OpenTelemetry settings to the runtime's server.conf.yaml override
+  # (<runtime>-server-conf) and the ACE vault that carries the token
+  # (Configurations vaultConfiguration and vaultKeyConfiguration, built by the
+  # prepare Job).
+  monitoring:
+    enabled: false
+    instance: e2e-monitoring
+    # OTLP gRPC endpoint. Empty = read from the Monitoring status ("grpcs").
+    # Mandatory when rendering offline or with Argo CD.
+    endpoint: ""
+    tokenSecret: e2em           # service-account-token Secret (monitoring chart)
+    securityId: e2em            # opentelemetry credential name in the vault
+    vaultConfiguration: e2em-vault
+    vaultKeyConfiguration: e2em-vault-key
+  # MQ client connections over mutual TLS (MQEndpoint policies with useSSL):
+  # the chart adds the key repository of mqClientKeystore to the runtime
+  # (Configurations <name>.kdb / <name>.sth, mqKeyRepository in the
+  # server.conf.yaml override).
+  mqClient:
+    enabled: false
+  extraSpec: {}
+
+integrationRuntimes: []
+# - name: my-flows
+#   barURL:
+#     - https://github.com/<org>/<repo>/raw/main/my-flows.bar
+#   configurations: [public-barauth]
+#   monitoring:
+#     enabled: true
+
+# MQ key repository (GSKit kdb + stash) of the runtimes with mqClient.enabled,
+# built by the prepare Job from cert-manager Secrets: the client certificate
+# (tls.crt / tls.key, label below) and the CAs to trust (ca.crt of
+# certificateSecret and of each trustSecrets entry).
+mqClientKeystore:
+  name: ace-mq-client           # Configurations / Secrets <name>.kdb and <name>.sth
+  certificateSecret: ace-mq-client-tls
+  label: aceclient              # = SSLCertificateLabel of the MQEndpoint policies
+  trustSecrets: [mq-nativeha-server-tls]   # ca.crt: the servers CA of the queue managers
+
+# Job (Helm pre-install / pre-upgrade hook, Argo CD Sync hook before the
+# runtimes) that writes, at every install / upgrade, the Secrets of the
+# Configurations above, when a runtime uses them:
+#   monitoring: the vault key (generated the first time, then reused) and the
+#               vault with the opentelemetry credential (ibmint);
+#   mqClient:   the key repository <name>.kdb / <name>.sth (openssl, runmqakm).
+# One container, the App Connect server image (curl for the Kubernetes API).
+# These Secrets are not part of the release: they survive helm uninstall.
+prepare:
+  # Image with ibmint / runmqakm. Empty = the ace-server-prod image of the
+  # installed operator (CSV relatedImages). Mandatory offline or with Argo CD.
+  image: ""
+  imagePullSecrets: [ibm-entitlement-key]
+  timeoutSeconds: 600
+
+# HTTP server for BAR files shipped with the chart (files/bars/*.bar), at
+# http://<release>-bars.<namespace>.svc:8080/<file>.bar (barURL of the
+# runtimes, with a barauth Configuration without credentials).
+barServer:
+  enabled: false
+  image: registry.access.redhat.com/ubi9/httpd-24:latest
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 128Mi }
+
+gate:
+  enabled: true
+  timeoutSeconds: 1500
+  image: ""
+  readOperatorNamespace: true
+  extraRequires: []

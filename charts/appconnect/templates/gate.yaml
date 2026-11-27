@@ -1,0 +1,5 @@
+{{- if .Values.gate.enabled }}
+{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
+{{- $reqs := concat (list (dict "type" "csv" "key" "appconnect" "resync" $own)) (.Values.gate.extraRequires | default list) }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{- end }}

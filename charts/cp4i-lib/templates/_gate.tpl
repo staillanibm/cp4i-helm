@@ -1,20 +1,27 @@
 {{/*
 =============================================================================
-Gate: a Job that blocks until the chart's prerequisites are ready, so every
-chart can be installed on its own, in any order, and simply waits for what it
-needs.
+Gate: a Job that waits until the chart's prerequisites are ready and prints
+its progress every 30 seconds, so every chart can be installed on its own, in
+any order.
 
-Helm CLI : post-install/post-upgrade hook (`helm upgrade --install` returns
-           only once the gate succeeded).
-           NB: Helm checks every kind against the API *before* running hooks,
-           so CRs whose CRD is not installed yet are left out of the first
-           pass (see cp4i-lib.renderInstances).
+Helm CLI : a plain Job, named <release>-gate-<revision>: `helm upgrade
+           --install` returns at once, and `oc logs -f job/<that name>`
+           (printed in the release notes) follows the installation and ends
+           with ✓ or ✗. A new revision gets a new Job; Helm removes the
+           previous one.
+           Helm cannot create a CR whose CRD is not installed yet, so such CRs
+           are left out until the operator is there (see
+           cp4i-lib.renderInstances).
 Argo CD  : Sync hook with its own sync-wave, between the Subscription and the
            CRs of the same Application.
 
 Requirement types (list passed as .requires):
   - type: csv            key: <versions key>        operator CSV Succeeded
   - type: csv            package, [csvPrefix], namespace   (operator outside the matrix)
+                         resync: true -> while the Subscription is ResolutionFailed,
+                         annotate it every minute so OLM resolves it again (OLM
+                         does not retry on its own, e.g. after a resolution
+                         attempted while a new CatalogSource was still starting)
   - type: catalogsource  key: <versions key>        CatalogSource READY
   - type: resource       apiGroup, resource, name, [namespace], for
                          e.g. for: condition=Ready  (any `oc wait --for` value)
@@ -28,6 +35,7 @@ Usage:
 {{- $gate := (($root.Values.gate) | default dict) -}}
 {{- $timeout := $gate.timeoutSeconds | default 1500 | int -}}
 {{- $name := printf "%s-gate" $root.Release.Name | trunc 63 | trimSuffix "-" -}}
+{{- $jobName := include "cp4i-lib.gateJobName" $root -}}
 {{- $syncWave := .syncWave | default "2" | toString -}}
 {{- $rbacWave := sub ($syncWave | int) 1 | toString -}}
 {{- $scope := include "cp4i-lib.scope" $root -}}
@@ -57,7 +65,14 @@ Usage:
 {{- range $ns := splitList " " $nss -}}
 {{- $_ := set $rules $ns (append (get $rules $ns | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "clusterserviceversions" "subscriptions" "operatorgroups") "verbs" (list "get" "list"))) -}}
 {{- end -}}
-{{- $calls = append $calls (printf "wait_csv %s %s %s %s" ($prefix | quote) ($nss | quote) ($v.package | quote) ($subNs | quote)) -}}
+{{- if ne $subNs "" -}}
+{{- $_ := set $rules $subNs (append (get $rules $subNs | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "installplans") "verbs" (list "get" "list"))) -}}
+{{- end -}}
+{{- $resync := and (eq (toString $req.resync) "true") (ne $subNs "") -}}
+{{- if $resync -}}
+{{- $_ := set $rules $subNs (append (get $rules $subNs | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "subscriptions") "resourceNames" (list $v.package) "verbs" (list "patch"))) -}}
+{{- end -}}
+{{- $calls = append $calls (printf "wait_csv %s %s %s %s %s" ($prefix | quote) ($nss | quote) ($v.package | quote) ($subNs | quote) (ternary "resync" "" $resync | quote)) -}}
 {{- else if eq $req.type "catalogsource" -}}
 {{- $v := include "cp4i-lib.versionEntry" (list $root $req.key) | fromYaml -}}
 {{- $_ := set $rules $catNs (append (get $rules $catNs | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "catalogsources") "verbs" (list "get" "list" "watch"))) -}}
@@ -132,6 +147,31 @@ data:
     TIMEOUT={{ $timeout }}
     START=$(date +%s)
     remaining() { echo $(( TIMEOUT - ($(date +%s) - START) )); }
+    elapsed() { t=$(( $(date +%s) - START )); printf '%dm%02ds' $(( t / 60 )) $(( t % 60 )); }
+    PROGRESS_EVERY=30
+
+    # One line on what OLM is doing for an operator: Subscription state and
+    # active conditions, InstallPlan phase, CSV phase.
+    progress_csv() { # <csv prefix> <namespaces> <package> <subscription namespace>
+      line="  … $(elapsed) $3:"
+      if [ -n "$4" ]; then
+        sub=$(oc get subscriptions.operators.coreos.com "$3" -n "$4" \
+          -o jsonpath='{.status.state}|{range .status.conditions[?(@.status=="True")]}{.type} {end}|{.status.installPlanRef.name}' 2>/dev/null) \
+          || sub="NotFound||"
+        state=${sub%%|*}; rest=${sub#*|}; conds=${rest%%|*}; ip=${rest#*|}
+        line="$line subscription=${state:-not resolved yet}"
+        [ -n "$conds" ] && line="$line [${conds% }]"
+        if [ -n "$ip" ]; then
+          line="$line installplan=$(oc get installplans.operators.coreos.com "$ip" -n "$4" -o jsonpath='{.status.phase}' 2>/dev/null)"
+        fi
+      fi
+      csv=""
+      for ns in $2; do
+        csv=$(oc get csv -n "$ns" -o jsonpath='{range .items[*]}{.metadata.name}={.status.phase}/{.status.reason}{"\n"}{end}' 2>/dev/null | grep "^$1\." | head -1)
+        [ -n "$csv" ] && break
+      done
+      echo "$line csv=${csv:-none}"
+    }
 
     csv_ok() { # <csv prefix> <namespace>
       for n in $(oc get csv -n "$2" -o jsonpath='{range .items[?(@.status.phase=="Succeeded")]}{.metadata.name}{" "}{end}' 2>/dev/null); do
@@ -150,12 +190,30 @@ data:
         || echo "  ! Subscription $1 not found in $2 (with scope=cluster it is created by cp4i-cluster)."
     }
 
-    wait_csv() { # <csv prefix> <namespaces> <package> <subscription namespace>
-      echo "⏳ operator $1: waiting for a Succeeded CSV in: $2"
+    # OLM resolves a Subscription when something changes and does not retry a
+    # failed resolution on its own: touching the Subscription triggers a new one.
+    resync_sub() { # <package> <subscription namespace>
+      failed=$(oc get subscriptions.operators.coreos.com "$1" -n "$2" \
+        -o jsonpath='{.status.conditions[?(@.type=="ResolutionFailed")].status}' 2>/dev/null)
+      [ "$failed" = "True" ] || return 0
+      echo "↻ Subscription $1: ResolutionFailed, asking OLM to resolve it again"
+      oc annotate subscriptions.operators.coreos.com "$1" -n "$2" \
+        cp4i.ibm.com/resync="$(date +%s)" --overwrite >/dev/null 2>&1 || true
+    }
+
+    wait_csv() { # <csv prefix> <namespaces> <package> <subscription namespace> [resync]
+      echo "⏳ $(elapsed) operator $1: waiting for a Succeeded CSV in: $2"
+      last_resync=0; last_progress=$(date +%s)
       while :; do
         for ns in $2; do
-          if csv_ok "$1" "$ns"; then echo "✓ operator $1: CSV Succeeded in $ns"; return 0; fi
+          if csv_ok "$1" "$ns"; then echo "✓ $(elapsed) operator $1: CSV Succeeded in $ns"; return 0; fi
         done
+        if [ $(( $(date +%s) - last_progress )) -ge $PROGRESS_EVERY ]; then
+          progress_csv "$1" "$2" "$3" "$4"; last_progress=$(date +%s)
+        fi
+        if [ "${5:-}" = resync ] && [ $(( $(date +%s) - last_resync )) -ge 60 ]; then
+          resync_sub "$3" "$4"; last_resync=$(date +%s)
+        fi
         if [ "$(remaining)" -le 0 ]; then
           echo "✗ operator $1: timed out after ${TIMEOUT}s."
           diag_sub "$3" "$4"
@@ -166,10 +224,15 @@ data:
     }
 
     wait_res() { # <resource> <name> <namespace> <oc wait --for value>
-      echo "⏳ $1/$2 ($3): waiting for $4"
+      echo "⏳ $(elapsed) $1/$2 ($3): waiting for $4"
+      last_progress=$(date +%s)
       while :; do
         if oc wait "$1/$2" -n "$3" --for="$4" --timeout=15s >/dev/null 2>&1; then
-          echo "✓ $1/$2: $4"; return 0
+          echo "✓ $(elapsed) $1/$2: $4"; return 0
+        fi
+        if [ $(( $(date +%s) - last_progress )) -ge $PROGRESS_EVERY ]; then
+          st=$(oc get "$1/$2" -n "$3" -o jsonpath='{range .status.conditions[*]}{.type}={.status} {end}' 2>&1)
+          echo "  … $(elapsed) $1/$2: ${st:-no status yet}"; last_progress=$(date +%s)
         fi
         if [ "$(remaining)" -le 0 ]; then
           echo "✗ $1/$2: timed out after ${TIMEOUT}s. Current status:"
@@ -188,13 +251,12 @@ data:
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ $name }}
+  name: {{ $jobName }}
   namespace: {{ include "cp4i-lib.namespace" $root }}
   labels:
     {{- include "cp4i-lib.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: gate
   annotations:
-    helm.sh/hook: post-install,post-upgrade
-    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
     argocd.argoproj.io/sync-wave: {{ $syncWave | quote }}
@@ -205,6 +267,7 @@ spec:
     metadata:
       labels:
         {{- include "cp4i-lib.labels" $root | nindent 8 }}
+        app.kubernetes.io/component: gate
     spec:
       serviceAccountName: {{ $name }}
       restartPolicy: Never
@@ -230,5 +293,21 @@ spec:
         - name: gate
           configMap:
             name: {{ $name }}
+{{- end }}
+{{- end -}}
+
+{{/* Name of the gate Job of this revision. */}}
+{{- define "cp4i-lib.gateJobName" -}}
+{{- $base := printf "%s-gate" .Release.Name | trunc 55 | trimSuffix "-" -}}
+{{- printf "%s-%d" $base (.Release.Revision | int) -}}
+{{- end -}}
+
+{{/*
+Release notes: how to follow the gate. Usage: {{ include "cp4i-lib.gateNotes" . }}
+*/}}
+{{- define "cp4i-lib.gateNotes" -}}
+{{- if (.Values.gate).enabled }}
+Follow the installation (prints progress, ends with ✓ or ✗):
+  oc logs -f job/{{ include "cp4i-lib.gateJobName" . }} -n {{ include "cp4i-lib.namespace" . }} --pod-running-timeout=5m
 {{- end }}
 {{- end -}}

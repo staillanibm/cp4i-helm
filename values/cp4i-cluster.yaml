@@ -8,3 +8,5 @@ clusterOperators:
     - commonServices
     - navigator
     - mq
+    - integrationMonitoring
+    - appconnect

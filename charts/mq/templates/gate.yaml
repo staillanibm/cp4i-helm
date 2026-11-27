@@ -1,5 +1,6 @@
 {{- if .Values.gate.enabled }}
-{{- $reqs := concat (list (dict "type" "csv" "key" "mq")) (.Values.gate.extraRequires | default list) }}
+{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
+{{- $reqs := concat (list (dict "type" "csv" "key" "mq" "resync" $own)) (.Values.gate.extraRequires | default list) }}
 {{- if include "mq.tlsUsed" . }}
 {{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "apps" "resource" "deployments" "name" "cert-manager-webhook" "namespace" .Values.pki.certManagerNamespace "for" "condition=Available") }}
 {{- end }}

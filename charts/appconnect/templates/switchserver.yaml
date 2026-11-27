@@ -1,0 +1,21 @@
+{{- if and .Values.switchServer.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/SwitchServer")) }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $s := .Values.switchServer }}
+{{- $args := dict "root" . "kind" "SwitchServer" "example" $s.almExample "value" $s.license }}
+{{- $spec := dict
+      "license" (include "appconnect.license" $args | fromYaml)
+      "version" (include "appconnect.version" (merge (dict "value" $s.version) $args)) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($s.extraSpec | default dict)) }}
+apiVersion: appconnect.ibm.com/v1beta1
+kind: SwitchServer
+metadata:
+  name: {{ $s.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "appconnect.labels" (dict "root" . "component" "switchserver") | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

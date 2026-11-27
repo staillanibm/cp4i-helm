@@ -18,6 +18,10 @@ queueManagers:
     tls:
       enabled: true
       trustClientsCA: true
+    # Traces to the Integration Monitoring instance (monitoring chart, deployed
+    # and Ready first, in the same namespace).
+    monitoring:
+      enabled: true
     # SecurityPolicy=UserExternal: authority records for user names that are
     # not OS accounts (the certificate-mapped MCAUSERs below).
     ini: |
@@ -42,3 +46,6 @@ pki:
       ou: producer
     - name: mq-test-consumer
       ou: consumer
+    # App Connect runtimes (appconnect chart, mqClientKeystore): producer role.
+    - name: ace-mq-client
+      ou: producer

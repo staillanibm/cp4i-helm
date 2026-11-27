@@ -1,0 +1,263 @@
+{{- /*
+Prepare Job (see prepare in values.yaml): runs before the runtimes (Helm
+pre-install / pre-upgrade hook, Argo CD Sync hook at wave 3) and writes the
+Secrets that the generated Configurations reference (key "configuration"):
+  monitoring  <vaultKeyConfiguration>  the vault key (kept once created)
+              <vaultConfiguration>     the vault archive (zip, ibmint)
+  mqClient    <name>.kdb / <name>.sth  the MQ key repository (openssl, runmqakm)
+and waits until the BAR server answers for the barURLs it serves.
+One container, the App Connect server image; curl for the Kubernetes API.
+*/ -}}
+{{- $monitoring := include "appconnect.monitoringUsed" . }}
+{{- $mq := include "appconnect.mqClientUsed" . }}
+{{- $bars := include "appconnect.barServerURLs" . }}
+{{- if and (or $monitoring $mq $bars) (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Configuration")) }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $m := .Values.integrationRuntimeDefaults.monitoring }}
+{{- $k := .Values.mqClientKeystore }}
+{{- $p := .Values.prepare }}
+{{- $name := printf "%s-prepare" .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- $image := include "cp4i-lib.relatedImage" (dict "root" . "key" "appconnect" "prefix" "ace-server-prod-" "value" $p.image "owner" "prepare.image") }}
+{{- $hook := dict "helm.sh/hook" "pre-install,pre-upgrade" "helm.sh/hook-delete-policy" "before-hook-creation" "argocd.argoproj.io/hook" "Sync" "argocd.argoproj.io/hook-delete-policy" "BeforeHookCreation" }}
+{{- $rbacAnnotations := merge (dict "helm.sh/hook-weight" "-5" "argocd.argoproj.io/sync-wave" "2") $hook }}
+{{- $read := list }}
+{{- $write := list }}
+{{- if $monitoring }}
+{{- $read = concat $read (list $m.vaultKeyConfiguration $m.vaultConfiguration $m.tokenSecret) }}
+{{- $write = append $write $m.vaultConfiguration }}
+{{- end }}
+{{- if $mq }}
+{{- $read = concat $read (list $k.certificateSecret (printf "%s.kdb" $k.name) (printf "%s.sth" $k.name)) ($k.trustSecrets | default list) }}
+{{- $write = concat $write (list (printf "%s.kdb" $k.name) (printf "%s.sth" $k.name)) }}
+{{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml $rbacAnnotations | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml $rbacAnnotations | nindent 4 }}
+rules:
+  {{- /* never an empty resourceNames list: it would allow every Secret */}}
+  {{- if $read }}
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: {{ $read | uniq | toJson }}
+    verbs: [get]
+  {{- end }}
+  {{- if $write }}
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: {{ $write | uniq | toJson }}
+    verbs: [patch]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [create]
+  {{- end }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml $rbacAnnotations | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $ns }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- toYaml $rbacAnnotations | nindent 4 }}
+data:
+  prepare.sh: |
+    set -eu
+    SA=/var/run/secrets/kubernetes.io/serviceaccount
+    API="https://kubernetes.default.svc/api/v1/namespaces/$NS/secrets"
+    W=/work
+    # api <method> <url> [json body file] [content type] -> body in $W/out, prints the HTTP code
+    api() {
+      local body=()
+      [ -n "${3:-}" ] && body=(-H "Content-Type: ${4:-application/json}" --data-binary "@$3")
+      curl -sS -o "$W/out" -w '%{http_code}' --cacert "$SA/ca.crt" \
+        -H "Authorization: Bearer $(cat "$SA/token")" -H "Accept: application/json" \
+        -X "$1" "${body[@]}" "$2"
+    }
+    # field <key>: base64 value of data.<key> in the last response
+    field() { tr -d '\n ' < "$W/out" | sed -n "s/.*\"$(printf %s "$1" | sed 's/\./\\./g')\":\"\([^\"]*\)\".*/\1/p"; }
+    # get_secret <name> <key> <file>: decode data.<key> of a Secret to a file
+    get_secret() {
+      local code; code=$(api GET "$API/$1")
+      [ "$code" = 200 ] || { echo "✗ read Secret $1: HTTP $code"; cat "$W/out"; exit 1; }
+      field "$2" | base64 -d > "$3"
+      [ -s "$3" ] || { echo "✗ Secret $1 has no $2"; exit 1; }
+    }
+    # put_secret <name> <file>: Secret <name>, data.configuration = the file (created, or replaced)
+    put_secret() {
+      printf '{"apiVersion":"v1","kind":"Secret","type":"Opaque","metadata":{"name":"%s","labels":{"app.kubernetes.io/part-of":"%s"}},"data":{"configuration":"%s"}}' \
+        "$1" "$PART_OF" "$(base64 < "$2" | tr -d '\n')" > "$W/body"
+      local code; code=$(api POST "$API" "$W/body")
+      [ "$code" = 409 ] && code=$(api PATCH "$API/$1" "$W/body" application/merge-patch+json)
+      case "$code" in 200|201) ;; *) echo "✗ write Secret $1: HTTP $code"; cat "$W/out"; exit 1 ;; esac
+      rm -f "$W/body"
+    }
+    random() { head -c 64 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
+
+    if [ -n "${KEY_SECRET:-}" ]; then
+      # Vault key: the existing Secret, or a new random key the first time.
+      code=$(api GET "$API/$KEY_SECRET")
+      if [ "$code" = 200 ]; then
+        key=$(field configuration | base64 -d)
+        echo "✓ vault key: Secret $KEY_SECRET reused"
+      elif [ "$code" = 404 ]; then
+        key=$(random 32); printf %s "$key" > "$W/key"
+        put_secret "$KEY_SECRET" "$W/key"; rm -f "$W/key"
+        echo "✓ vault key: Secret $KEY_SECRET created"
+      else
+        echo "✗ vault key: read Secret $KEY_SECRET: HTTP $code"; cat "$W/out"; exit 1
+      fi
+      [ "${#key}" -ge 8 ] || { echo "✗ vault key: shorter than 8 characters"; exit 1; }
+      # Vault with the opentelemetry credential (token of the Monitoring service
+      # account), exported to an archive protected by the same key.
+      get_secret "$TOKEN_SECRET" token "$W/token"
+      ibmint create vault "$W/vault" --external-directory-vault-key "$key" >/dev/null
+      ibmint set credential --external-directory-vault "$W/vault" --external-directory-vault-key "$key" \
+        --credential-type opentelemetry --credential-name "$SECURITY_ID" \
+        --auth-type accessToken --access-token "$(cat "$W/token")" >/dev/null
+      ibmint export credentials --external-directory-vault "$W/vault" --external-directory-vault-key "$key" \
+        --archive-location "$W/vault.zip" --archive-key "$key" >/dev/null
+      put_secret "$VAULT_SECRET" "$W/vault.zip"
+      rm -rf "$W/vault" "$W/vault.zip" "$W/token"
+      echo "✓ vault: opentelemetry credential $SECURITY_ID in Secret $VAULT_SECRET"
+    fi
+
+    if [ -n "${KDB_NAME:-}" ]; then
+      # MQ key repository: the client certificate (label $KDB_LABEL) and the
+      # CAs to trust, with a random password kept in the stash file only.
+      get_secret "$CERT_SECRET" tls.crt "$W/tls.crt"
+      get_secret "$CERT_SECRET" tls.key "$W/tls.key"
+      get_secret "$CERT_SECRET" ca.crt "$W/ca-0.crt"
+      n=0; for s in $TRUST_SECRETS; do n=$((n+1)); get_secret "$s" ca.crt "$W/ca-$n.crt"; done
+      pw=$(random 24)
+      openssl pkcs12 -export -in "$W/tls.crt" -inkey "$W/tls.key" -name "$KDB_LABEL" -out "$W/client.p12" \
+        -passout "pass:$pw" -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
+      runmqakm -keydb -create -db "$W/k.kdb" -pw "$pw" -type cms -stash >/dev/null
+      runmqakm -cert -import -file "$W/client.p12" -pw "$pw" -type pkcs12 \
+        -target "$W/k.kdb" -target_pw "$pw" -target_type cms >/dev/null
+      i=0; for ca in "$W"/ca-*.crt; do
+        i=$((i+1)); runmqakm -cert -add -db "$W/k.kdb" -stashed -label "ca-$i" -file "$ca" -format ascii >/dev/null
+      done
+      put_secret "$KDB_NAME.kdb" "$W/k.kdb"
+      put_secret "$KDB_NAME.sth" "$W/k.sth"
+      rm -f "$W"/k.* "$W"/client.p12 "$W"/tls.* "$W"/ca-*.crt "$W"/k.rdb "$W"/k.crl
+      echo "✓ MQ key repository: Secrets $KDB_NAME.kdb / $KDB_NAME.sth (label $KDB_LABEL, $i CA)"
+    fi
+    if [ -n "${BAR_URLS:-}" ]; then
+      # BAR server of the chart: the App Connect webhook checks each barURL
+      # when a runtime is created.
+      for u in $BAR_URLS; do
+        until curl -sfI -o /dev/null "$u"; do echo "… waiting for $u"; sleep 5; done
+        echo "✓ BAR available: $u"
+      done
+    fi
+    rm -f "$W/out"
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+    app.kubernetes.io/component: prepare
+  annotations:
+    {{- toYaml (merge (dict "helm.sh/hook-weight" "0" "argocd.argoproj.io/sync-wave" "3") $hook) | nindent 4 }}
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: {{ $p.timeoutSeconds | default 600 }}
+  template:
+    metadata:
+      labels:
+        {{- include "cp4i-lib.labels" . | nindent 8 }}
+        app.kubernetes.io/component: prepare
+    spec:
+      serviceAccountName: {{ $name }}
+      restartPolicy: Never
+      {{- with $p.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: prepare
+          image: {{ $image }}
+          command: ["/bin/bash", "/scripts/prepare.sh"]
+          env:
+            - { name: NS, value: {{ $ns | quote }} }
+            - { name: PART_OF, value: {{ .Release.Name | quote }} }
+            - { name: HOME, value: /work }
+            {{- with $bars }}
+            - { name: BAR_URLS, value: {{ . | quote }} }
+            {{- end }}
+            {{- if $monitoring }}
+            - { name: KEY_SECRET, value: {{ $m.vaultKeyConfiguration | quote }} }
+            - { name: VAULT_SECRET, value: {{ $m.vaultConfiguration | quote }} }
+            - { name: TOKEN_SECRET, value: {{ $m.tokenSecret | quote }} }
+            - { name: SECURITY_ID, value: {{ $m.securityId | quote }} }
+            {{- end }}
+            {{- if $mq }}
+            - { name: KDB_NAME, value: {{ $k.name | quote }} }
+            - { name: KDB_LABEL, value: {{ $k.label | quote }} }
+            - { name: CERT_SECRET, value: {{ $k.certificateSecret | quote }} }
+            - { name: TRUST_SECRETS, value: {{ join " " ($k.trustSecrets | default list) | quote }} }
+            {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts:
+            - { name: scripts, mountPath: /scripts }
+            - { name: work, mountPath: /work }
+      volumes:
+        - name: scripts
+          configMap:
+            name: {{ $name }}
+        - name: work
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
+{{- end }}

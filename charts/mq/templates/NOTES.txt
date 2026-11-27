@@ -1,11 +1,12 @@
 mq {{ .Chart.Version }} – release {{ .Release.Name }}, operators.scope={{ include "cp4i-lib.scope" . }}.
-MQ operator ready in {{ include "cp4i-lib.operatorNamespace" . }}.
+MQ operator in {{ include "cp4i-lib.operatorNamespace" . }}.
+{{ include "cp4i-lib.gateNotes" . }}
 {{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
 
 Queue managers: {{ range .Values.queueManagers }}{{ .name }} {{ end }}
   oc get queuemanagers -n {{ include "cp4i-lib.namespace" . }} -w
 {{- else }}
 
-The MQ operator was just installed: run the same `helm upgrade --install`
-command again to create the queue managers.
+The MQ operator is being installed: once the log above ends with ✓, run the
+same `helm upgrade --install` command again to create the queue managers.
 {{- end }}

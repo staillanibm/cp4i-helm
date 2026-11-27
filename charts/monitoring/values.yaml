@@ -1,0 +1,78 @@
+# =============================================================================
+# monitoring – IBM Integration Monitoring (end-to-end monitoring): traces of
+# the CP4I components (MQ, App Connect, gateways…), collected with OpenTelemetry.
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# One release holds the operator and its instance. The first
+# `helm upgrade --install` installs the operator (and waits for it), the next
+# one creates the instance: Helm cannot create a CR before its CRD exists.
+# =============================================================================
+
+# Namespace of this chart's resources. Empty = global.namespace.
+namespace: ""
+
+global:
+  # Namespace of the CP4I instances (and of the operators with scope=namespace).
+  # Empty = the helm release namespace (-n).
+  namespace: ""
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  license:
+    accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+    fileClass: ""             # RWX (CephFS, NFS…); no default
+  # auto: render the instances once their API exists | always: unconditionally
+  instances: auto
+  # versions: {}              # from versions/<channel>.yaml
+
+monitoring:
+  enabled: true
+  name: e2e-monitoring
+  # Empty = read from the installed operator (alm-example below).
+  # Mandatory when rendering offline or with Argo CD.
+  version: ""
+  license: ""
+  almExample: e2em-01-small     # e2em-01-small | e2em-02-medium | e2em-03-large
+  storageClass: ""              # block storage; empty = global.storage.blockClass, then the cluster default
+  # Sizes of the "small" profile of the operator.
+  collector:
+    replicas: 1
+    resources:
+      requests: { cpu: 500m, memory: 3Gi }
+      limits: { cpu: 500m, memory: 3Gi }
+  datastore:
+    replicas: 1
+    resources:
+      requests: { cpu: 500m, memory: 2Gi }
+      limits: { cpu: 500m, memory: 2Gi }
+    storage:
+      data: { size: 2Gi }
+      deployment: { size: 2Gi }
+  ui:
+    replicas: 1
+    resources:
+      requests: { cpu: 500m, memory: 2Gi }
+      limits: { cpu: 500m, memory: 2Gi }
+  # spec.configurations, e.g. ruleViolation: { schedule: '*/5 * * * *' }
+  configurations: {}
+  # Merged last into spec, for any field not exposed above.
+  extraSpec: {}
+
+# Token the instrumented components send their traces with: a service account
+# bound to the Role <monitoring.name>-e2em-traces, and its token Secret.
+# The MQ chart reads it from the same namespace (queueManagerDefaults.monitoring).
+tracesToken:
+  enabled: true
+  serviceAccount: e2em
+  secretName: e2em
+
+gate:
+  enabled: true
+  timeoutSeconds: 2400        # 40 min: operator, then the instance (OpenSearch datastore)
+  image: ""
+  readOperatorNamespace: true
+  extraRequires: []

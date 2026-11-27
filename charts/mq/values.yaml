@@ -21,6 +21,9 @@ global:
   catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+    fileClass: ""             # RWX (CephFS, NFS…); no default
   # auto: render the instances once their API exists | always: unconditionally
   instances: auto
   # versions: {}              # from versions/<channel>.yaml
@@ -63,6 +66,25 @@ queueManagerDefaults:
   ini: ""
   # Extra environment variables of the qmgr container.
   env: []
+  # End-to-end monitoring (monitoring chart): the queue manager sends
+  # OpenTelemetry traces of the messages to the Integration Monitoring
+  # instance, authenticated with its traces token. The Monitoring instance and
+  # its token Secret must be in the namespace of the queue manager.
+  monitoring:
+    enabled: false
+    instance: e2e-monitoring
+    tokenSecret: e2em           # key "token"
+    # OTLP gRPC endpoint (host:port). Empty = read from the Monitoring status
+    # (endpoint "grpcs"). Mandatory when rendering offline or with Argo CD.
+    endpoint: ""
+    # Variables of the MQ trace exporter (the endpoint, token, CA and resource
+    # attributes are added by the chart).
+    env:
+      - { name: LOG_LEVEL, value: info }
+      - { name: SPAN_FORMAT, value: otel }
+      - { name: MONITOR_LEVEL, value: normal }
+      - { name: IBMMQ_RFH2_HEADERS_TO_EXPOSE, value: "tId,cmp,messaging.ibmmq.qmgr.host" }
+      - { name: IBMMQ_DEST_MONITOR_LEVEL_OFF, value: SYSTEM.REST.REPLY.QUEUE }
   # Merged last into spec, for any field not exposed above.
   extraSpec: {}
 
@@ -100,7 +122,7 @@ pki:
 
 gate:
   enabled: true
-  timeoutSeconds: 1500
+  timeoutSeconds: 1500        # helm --timeout must be longer (30m)
   image: ""
   readOperatorNamespace: true
   # Extra prerequisites, e.g.:

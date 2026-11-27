@@ -5,8 +5,7 @@
 {{- $spec := dict
       "license" (dict "accept" true "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $n.license) $args)))
       "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $n.version) $args))
-      "replicas" ($n.replicas | int)
-      "integrationAssistant" (dict "enabled" $n.integrationAssistant.enabled) }}
+      "replicas" ($n.replicas | int) }}
 {{- $spec = mergeOverwrite $spec (deepCopy ($n.extraSpec | default dict)) }}
 apiVersion: integration.ibm.com/v1beta1
 kind: PlatformNavigator

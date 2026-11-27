@@ -12,7 +12,7 @@
 # cd | sc2
 CHANNEL   ?= cd
 # charts installed by "make deploy", in this order
-PRODUCTS  ?= cp4i-platform mq
+PRODUCTS  ?= cp4i-platform monitoring mq appconnect
 PRODUCT   ?=
 
 export CHANNEL PRODUCTS

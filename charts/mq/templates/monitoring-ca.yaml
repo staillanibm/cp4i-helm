@@ -1,0 +1,16 @@
+{{- /*
+OpenShift service CA, injected by the service-ca operator (key service-ca.crt):
+it signs the traces endpoint of the Monitoring instance.
+*/ -}}
+{{- if include "mq.monitoringUsed" . }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mq.serviceCAConfigMap" . }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    service.beta.openshift.io/inject-cabundle: "true"
+    argocd.argoproj.io/sync-wave: "3"
+{{- end }}

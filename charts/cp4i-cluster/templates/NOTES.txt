@@ -1,4 +1,5 @@
 cp4i-cluster {{ .Chart.Version }} installed (CP4I {{ .Values.global.cp4iVersion | default "?" }}, operators.scope={{ include "cp4i-lib.scope" . }}).
+{{ include "cp4i-lib.gateNotes" . }}
 
 CatalogSources in {{ include "cp4i-lib.catalogNamespace" . }}:
 {{- range $key := include "cp4i-cluster.catalogKeys" . | fromJsonArray }}

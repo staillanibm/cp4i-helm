@@ -1,0 +1,50 @@
+{{- /*
+Trace ingestion token. Instrumented components (MQ, ACE, gateways) send their
+OpenTelemetry traces with "authorization: Bearer <token>", the token of a
+service account bound to the Role <instance>-e2em-traces, which the operator
+creates with the Monitoring instance.
+*/ -}}
+{{- if and .Values.monitoring.enabled .Values.tracesToken.enabled }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $t := .Values.tracesToken }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $t.serviceAccount }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.monitoring.name }}-e2em-traces
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+subjects:
+  - kind: ServiceAccount
+    name: {{ $t.serviceAccount }}
+    namespace: {{ $ns }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Values.monitoring.name }}-e2em-traces
+---
+# Long-lived token, filled in by Kubernetes (key "token").
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $t.secretName }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    kubernetes.io/service-account.name: {{ $t.serviceAccount }}
+    argocd.argoproj.io/sync-wave: "3"
+type: kubernetes.io/service-account-token
+{{- end }}

@@ -57,6 +57,6 @@ certManager:
 
 gate:
   enabled: true
-  timeoutSeconds: 1500
+  timeoutSeconds: 1500        # helm --timeout must be longer (30m)
   # Image providing `oc` (default: the OpenShift cli ImageStream).
   image: ""

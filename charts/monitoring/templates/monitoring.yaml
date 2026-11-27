@@ -1,0 +1,27 @@
+{{- if and .Values.monitoring.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/Monitoring")) }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $m := .Values.monitoring }}
+{{- $args := dict "root" . "key" "integrationMonitoring" "kind" "Monitoring" "example" $m.almExample }}
+{{- $datastore := deepCopy $m.datastore }}
+{{- $_ := set $datastore "storage" (merge (dict "class" (include "cp4i-lib.storageClass" (dict "root" . "kind" "block" "value" $m.storageClass))) (deepCopy $datastore.storage)) }}
+{{- $spec := dict
+      "license" (dict "accept" true "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $m.license) $args)))
+      "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $m.version) $args))
+      "collector" $m.collector
+      "datastore" $datastore
+      "ui" $m.ui }}
+{{- with $m.configurations }}{{ $_ := set $spec "configurations" . }}{{ end }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($m.extraSpec | default dict)) }}
+apiVersion: integration.ibm.com/v1beta1
+kind: Monitoring
+metadata:
+  name: {{ $m.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

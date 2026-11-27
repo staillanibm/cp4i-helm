@@ -1,0 +1,16 @@
+monitoring {{ .Chart.Version }} – release {{ .Release.Name }}, operators.scope={{ include "cp4i-lib.scope" . }}.
+Integration Monitoring operator in {{ include "cp4i-lib.operatorNamespace" . }}.
+{{ include "cp4i-lib.gateNotes" . }}
+{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/Monitoring") }}
+
+Monitoring instance: {{ .Values.monitoring.name }}
+  oc get monitoring {{ .Values.monitoring.name }} -n {{ include "cp4i-lib.namespace" . }} -w
+{{- if .Values.tracesToken.enabled }}
+Traces token: Secret {{ .Values.tracesToken.secretName }} (key token), used by the instrumented components.
+{{- end }}
+{{- else }}
+
+The Integration Monitoring operator is being installed: once the log above
+ends with ✓, run the same `helm upgrade --install` command again to create
+the Monitoring instance.
+{{- end }}

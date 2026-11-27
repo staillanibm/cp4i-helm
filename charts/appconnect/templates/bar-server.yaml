@@ -1,0 +1,92 @@
+{{- /*
+HTTP server for the BAR files of the chart (files/bars/*.bar):
+http://<release>-bars.<namespace>.svc:8080/<file>.bar
+The App Connect webhook checks the barURL when a runtime is created: with Helm
+the server is a pre-install / pre-upgrade hook (weight -10), and the prepare
+Job waits until it answers, so it is up before the runtimes. Argo CD: wave 2.
+*/ -}}
+{{- if .Values.barServer.enabled }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $name := printf "%s-bars" .Release.Name | trunc 63 | trimSuffix "-" }}
+{{- $bars := .Files.Glob "files/bars/*.bar" }}
+{{- if not $bars }}{{ fail "barServer.enabled: no files/bars/*.bar in the chart." }}{{ end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- include "appconnect.barServerAnnotations" . | nindent 4 }}
+binaryData:
+  {{- range $path, $_ := $bars }}
+  {{ base $path }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+    app.kubernetes.io/component: bars
+  annotations:
+    {{- include "appconnect.barServerAnnotations" . | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: bars
+  template:
+    metadata:
+      labels:
+        {{- include "cp4i-lib.labels" . | nindent 8 }}
+        app.kubernetes.io/component: bars
+      annotations:
+        # New BAR files -> new pod (and the runtimes download them at their next start).
+        checksum/bars: {{ toJson $bars | sha256sum | trunc 16 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: httpd
+          image: {{ .Values.barServer.image }}
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            tcpSocket: { port: http }
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.barServer.resources | nindent 12 }}
+          volumeMounts:
+            - { name: bars, mountPath: /var/www/html, readOnly: true }
+      volumes:
+        - name: bars
+          configMap:
+            name: {{ $name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    {{- include "appconnect.barServerAnnotations" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: bars
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+{{- end }}

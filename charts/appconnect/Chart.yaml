@@ -1,0 +1,9 @@
+apiVersion: v2
+name: appconnect
+description: IBM App Connect for Cloud Pak for Integration - operator Subscription (scope=namespace), Dashboard, Switch Server, Designer, Configurations and IntegrationRuntimes.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

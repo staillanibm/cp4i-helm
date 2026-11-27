@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<policies>
+  <policy policyType="MQEndpoint" policyName="mqnativeha" policyTemplate="MQEndpoint">
+    <connection>CLIENT</connection>
+    <destinationQueueManagerName>MQNATIVEHA</destinationQueueManagerName>
+    <queueManagerHostname>mq-nativeha-ibm-mq.cp4i.svc</queueManagerHostname>
+    <listenerPortNumber>1414</listenerPortNumber>
+    <channelName>TEST.SVRCONN</channelName>
+    <securityIdentity></securityIdentity>
+    <useSSL>true</useSSL>
+    <SSLPeerName></SSLPeerName>
+    <SSLCipherSpec>ANY_TLS12_OR_HIGHER</SSLCipherSpec>
+    <SSLCertificateLabel>aceclient</SSLCertificateLabel>
+    <reconnectOption>default</reconnectOption>
+  </policy>
+</policies>

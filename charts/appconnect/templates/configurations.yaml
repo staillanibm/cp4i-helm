@@ -1,0 +1,82 @@
+{{- /*
+App Connect Configurations (policies, barauth, setdbparms, server.conf.yaml…).
+One of: data (plain text, encoded by the chart), contents (base64, e.g. a zip
+for policyproject / generic) or secretName (a Secret with key "configuration",
+for credentials).
+*/ -}}
+{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Configuration") }}
+{{- range $c := .Values.configurations }}
+{{- $spec := dict "type" (required "configurations[].type is required." $c.type) }}
+{{- with $c.description }}{{ $_ := set $spec "description" . }}{{ end }}
+{{- if $c.data }}{{ $_ := set $spec "data" ($c.data | b64enc) }}
+{{- else if $c.contents }}{{ $_ := set $spec "contents" $c.contents }}
+{{- else if $c.secretName }}{{ $_ := set $spec "secretName" $c.secretName }}
+{{- else }}{{ fail (printf "configuration %s: set data, contents or secretName." $c.name) }}
+{{- end }}
+---
+apiVersion: appconnect.ibm.com/v1beta1
+kind: Configuration
+metadata:
+  name: {{ required "configurations[].name is required." $c.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}
+{{- /* server.conf.yaml override of each runtime that needs one. */}}
+{{- range $entry := .Values.integrationRuntimes }}
+{{- $ir := include "appconnect.ir" (dict "root" $ "ir" $entry) | fromYaml }}
+{{- with include "appconnect.serverConfData" (dict "root" $ "ir" $ir) }}
+---
+apiVersion: appconnect.ibm.com/v1beta1
+kind: Configuration
+metadata:
+  name: {{ include "appconnect.serverConf" $ir.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  type: serverconf
+  description: server.conf.yaml override of {{ $ir.name }} (generated)
+  data: {{ . | b64enc }}
+{{- end }}
+{{- end }}
+{{- /* Configurations backed by the Secrets of the prepare Job. */}}
+{{- $generated := list }}
+{{- if include "appconnect.monitoringUsed" . }}
+{{- $m := .Values.integrationRuntimeDefaults.monitoring }}
+{{- $generated = concat $generated (list
+      (dict "name" $m.vaultConfiguration "type" "vaultarchive" "description" "Vault with the Integration Monitoring token")
+      (dict "name" $m.vaultKeyConfiguration "type" "vaultarchivekey" "description" "Key of the Integration Monitoring token vault")) }}
+{{- end }}
+{{- if include "appconnect.mqClientUsed" . }}
+{{- $k := .Values.mqClientKeystore.name }}
+{{- $generated = concat $generated (list
+      (dict "name" (printf "%s.kdb" $k) "type" "keystore" "description" "MQ client key repository")
+      (dict "name" (printf "%s.sth" $k) "type" "keystore" "description" "Stash of the MQ client key repository")) }}
+{{- end }}
+{{- range $c := $generated }}
+---
+apiVersion: appconnect.ibm.com/v1beta1
+kind: Configuration
+metadata:
+  name: {{ $c.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  type: {{ $c.type }}
+  description: {{ $c.description }}
+  secretName: {{ $c.name }}
+{{- end }}
+{{- end }}

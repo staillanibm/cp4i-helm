@@ -23,6 +23,22 @@
 {{- if $qm.ini }}
 {{- $_ := set $queueManager "ini" (list (dict "configMap" (dict "name" (include "mq.configMapName" (dict "qm" $qm.name "suffix" "ini")) "items" (list "config.ini")))) }}
 {{- end }}
+{{- $host := "" }}
+{{- if ($qm.monitoring).enabled }}
+{{- $endpoint := include "cp4i-lib.monitoringEndpoint" (dict "root" $ "instance" $qm.monitoring.instance "endpoint" $qm.monitoring.endpoint "owner" (printf "queue manager %s" $qm.name)) }}
+{{- $host = regexReplaceAll ":[0-9]+$" (regexReplaceAll "^[a-z]+://" $endpoint "") "" }}
+{{- $caDir := "/var/run/secrets/e2em" }}
+{{- $env := list (dict "name" "E2EM_TOKEN" "valueFrom" (dict "secretKeyRef" (dict "name" $qm.monitoring.tokenSecret "key" "token"))) }}
+{{- $env = concat $env ($qm.monitoring.env | default list) }}
+{{- $env = concat $env (list
+      (dict "name" "OTLP_EXPORTER_GRPC_ENDPOINT" "value" $endpoint)
+      (dict "name" "OTEL_EXPORTER_OTLP_HEADERS" "value" "authorization=Bearer $(E2EM_TOKEN)")
+      (dict "name" "OTLP_EXPORTER_SSL_CACERT_PATH" "value" (printf "%s/service-ca.crt" $caDir))
+      (dict "name" "OTEL_RESOURCE_ATTRIBUTES" "value" (printf "tId=cloudpak,cmp=IBM MQ,messaging.ibmmq.qmgr.host=%s" $qm.name))) }}
+{{- $_ := set $queueManager "env" $env }}
+{{- /* OpenShift service CA (signs the Monitoring endpoint), see monitoring-ca.yaml. */}}
+{{- $_ := set $queueManager "files" (list (dict "configMap" (dict "name" (include "mq.serviceCAConfigMap" $) "defaultMountPath" $caDir "items" (list (dict "item" "service-ca.crt"))))) }}
+{{- end }}
 {{- $spec := dict
       "license" (dict "accept" true "use" $qm.use "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $qm.license) $args)))
       "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $qm.version) $args))
@@ -42,6 +58,9 @@
 {{- end }}
 {{- with $qm.env }}
 {{- $_ := set $spec "template" (dict "pod" (dict "containers" (list (dict "name" "qmgr" "env" .)))) }}
+{{- end }}
+{{- if ($qm.monitoring).enabled }}
+{{- $_ := set $spec "telemetry" (dict "tracing" (dict "instana" (dict "enabled" true "agentHost" $host))) }}
 {{- end }}
 {{- $spec = mergeOverwrite $spec (deepCopy ($qm.extraSpec | default dict)) }}
 ---
