@@ -1,0 +1,44 @@
+# =============================================================================
+# mq – see charts/mq/values.yaml for every setting (queueManagerDefaults, pki…).
+# =============================================================================
+
+# Namespace of this chart. Empty = global.namespace (values/global.yaml).
+namespace: ""
+
+queueManagers:
+  # Native HA: three instances replicating each other, one active.
+  # Clients authenticate with a certificate (mutual TLS) on TEST.SVRCONN; the
+  # OU of the certificate gives their role (producer / consumer).
+  - name: mq-nativeha
+    qmName: MQNATIVEHA
+    availability: NativeHA
+    storage:
+      type: persistent-claim
+      size: 2Gi
+    tls:
+      enabled: true
+      trustClientsCA: true
+    # SecurityPolicy=UserExternal: authority records for user names that are
+    # not OS accounts (the certificate-mapped MCAUSERs below).
+    ini: |
+      Service:
+         Name=AuthorizationService
+         SecurityPolicy=UserExternal
+    mqsc: |
+      DEFINE QLOCAL('TEST.QUEUE') REPLACE MAXDEPTH(100000) DEFPSIST(YES)
+      DEFINE CHANNEL('TEST.SVRCONN') CHLTYPE(SVRCONN) REPLACE TRPTYPE(TCP) SSLCAUTH(REQUIRED) SSLCIPH(ANY_TLS12_OR_HIGHER) DESCR('Mutual TLS SVRCONN for producer/consumer')
+      SET CHLAUTH('TEST.SVRCONN') TYPE(ADDRESSMAP) ADDRESS('*') USERSRC(NOACCESS) DESCR('Deny by default on this channel') ACTION(REPLACE)
+      SET CHLAUTH('TEST.SVRCONN') TYPE(SSLPEERMAP) SSLPEER('OU=producer') USERSRC(MAP) MCAUSER('app-producer') DESCR('Client cert with OU=producer -> app-producer') ACTION(REPLACE)
+      SET CHLAUTH('TEST.SVRCONN') TYPE(SSLPEERMAP) SSLPEER('OU=consumer') USERSRC(MAP) MCAUSER('app-consumer') DESCR('Client cert with OU=consumer -> app-consumer') ACTION(REPLACE)
+      SET AUTHREC PRINCIPAL('app-producer') OBJTYPE(QMGR) AUTHADD(CONNECT,INQ)
+      SET AUTHREC PROFILE('TEST.*') PRINCIPAL('app-producer') OBJTYPE(QUEUE) AUTHADD(PUT)
+      SET AUTHREC PRINCIPAL('app-consumer') OBJTYPE(QMGR) AUTHADD(CONNECT,INQ)
+      SET AUTHREC PROFILE('TEST.*') PRINCIPAL('app-consumer') OBJTYPE(QUEUE) AUTHADD(GET,BROWSE,INQ)
+
+pki:
+  # Client certificates for the test producer and consumer (Secret <name>-tls).
+  clientCertificates:
+    - name: mq-test-producer
+      ou: producer
+    - name: mq-test-consumer
+      ou: consumer

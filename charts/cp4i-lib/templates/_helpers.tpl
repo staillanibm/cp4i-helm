@@ -15,19 +15,22 @@ app.kubernetes.io/part-of: cp4i
 {{- end -}}
 
 {{/*
-Current deployment wave as a string ("1", "2", ... or "all").
+"true" when the instances (CRs) of a chart must be rendered.
+A release holds both the operator Subscription and the CRs, but Helm rejects a
+kind whose CRD does not exist yet. So with global.instances=auto (default) the
+CRs are rendered only once the cluster serves their API: the first
+`helm upgrade --install` installs the operator, the next one adds the CRs
+(Argo CD converges on its own, it renders with the cluster's API versions).
+global.instances=always renders them unconditionally (offline rendering, or
+Argo CD with SkipDryRunOnMissingResource).
+Usage: {{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
 */}}
-{{- define "cp4i-lib.wave" -}}
-{{- (.Values.deployment).wave | default "all" | toString -}}
+{{- define "cp4i-lib.renderInstances" -}}
+{{- $mode := (.root.Values.global).instances | default "auto" -}}
+{{- if not (has $mode (list "auto" "always")) -}}
+{{- fail (printf "global.instances must be 'auto' or 'always' (got '%s')." $mode) -}}
 {{- end -}}
-
-{{/*
-"true" when the current release renders wave N, empty otherwise.
-Usage: {{- if include "cp4i-lib.inWave" (list . "1") }}
-*/}}
-{{- define "cp4i-lib.inWave" -}}
-{{- $cur := include "cp4i-lib.wave" (index . 0) -}}
-{{- if or (eq $cur "all") (eq $cur (index . 1 | toString)) -}}true{{- end -}}
+{{- if or (eq $mode "always") (.root.Capabilities.APIVersions.Has .api) -}}true{{- end -}}
 {{- end -}}
 
 {{/*
@@ -35,7 +38,7 @@ Fail unless the IBM license has been accepted explicitly.
 */}}
 {{- define "cp4i-lib.requireLicenseAccept" -}}
 {{- if not ((.Values.global).license).accept -}}
-{{- fail "global.license.accept must be set to true to accept the IBM license (e.g. make ... LICENSE_ACCEPT=true)." -}}
+{{- fail "global.license.accept must be set to true to accept the IBM license (values/global.yaml)." -}}
 {{- end -}}
 {{- end -}}
 

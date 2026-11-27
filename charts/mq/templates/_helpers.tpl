@@ -15,3 +15,46 @@ Usage: {{ $qm := include "mq.qm" (dict "root" . "qm" .) | fromYaml }}
 {{- define "mq.configMapName" -}}
 {{- printf "%s-%s" .qm .suffix | trunc 63 | trimSuffix "-" -}}
 {{- end -}}
+
+{{/* "true" when a queue manager uses TLS or client certificates are requested. */}}
+{{- define "mq.tlsUsed" -}}
+{{- $used := not (empty .Values.pki.clientCertificates) -}}
+{{- range $entry := .Values.queueManagers -}}
+{{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml -}}
+{{- if $qm.tls.enabled -}}{{- $used = true -}}{{- end -}}
+{{- end -}}
+{{- if $used -}}true{{- end -}}
+{{- end -}}
+
+{{/* "true" when a TLS queue manager trusts the clients CA. */}}
+{{- define "mq.trustClients" -}}
+{{- range $entry := .Values.queueManagers -}}
+{{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml -}}
+{{- if and $qm.tls.enabled $qm.tls.trustClientsCA -}}true{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+"true" when the certificates are rendered: with the instances, and only if
+cert-manager is there.
+*/}}
+{{- define "mq.renderPki" -}}
+{{- if and (include "mq.tlsUsed" .) (include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager")) -}}
+{{- if not (include "cp4i-lib.renderInstances" (dict "root" . "api" "cert-manager.io/v1/Certificate")) -}}
+{{- fail "TLS is enabled but cert-manager is not installed: install cp4i-cluster with certManager.enabled=true first." -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end -}}
+
+{{/* Router domain: pki.appsDomain, else the cluster Ingress config. */}}
+{{- define "mq.appsDomain" -}}
+{{- if .Values.pki.appsDomain -}}
+{{- .Values.pki.appsDomain -}}
+{{- else -}}
+{{- dig "spec" "domain" "" (lookup "config.openshift.io/v1" "Ingress" "" "cluster" | default dict) -}}
+{{- end -}}
+{{- end -}}
+
+{{- define "mq.serverSecret" -}}{{ printf "%s-server-tls" .name | trunc 63 | trimSuffix "-" }}{{- end -}}
+{{- define "mq.clientsTrustSecret" -}}{{ printf "%s-clients-ca-trust-tls" .Release.Name | trunc 63 | trimSuffix "-" }}{{- end -}}

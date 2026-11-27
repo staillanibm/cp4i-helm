@@ -1,5 +1,6 @@
 # Offline rendering / linting only: no lookup is possible without a cluster.
 global:
+  instances: always          # no cluster: render the instances anyway
   license:
     accept: true
 navigator:

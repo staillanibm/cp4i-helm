@@ -1,0 +1,171 @@
+{{- /*
+Certificates of the queue managers (cert-manager):
+  ClusterIssuers  <selfsigned> -> servers CA, clients CA  (CA secrets in pki.certManagerNamespace)
+  per TLS queue manager: a server certificate <qm>-server-tls
+  clients CA trust: a certificate signed by the clients CA, whose ca.crt is the
+                    clients CA (the CA secret itself lives in another namespace)
+  pki.clientCertificates: client certificates, role in the OU
+*/ -}}
+{{- if include "mq.renderPki" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $p := .Values.pki }}
+{{- $selfSigned := $p.selfSignedIssuer }}
+{{- if $p.createIssuers }}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ $selfSigned }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  selfSigned: {}
+{{- range $ca := list (dict "name" $p.serversIssuer "cn" "CP4I MQ Servers CA") (dict "name" $p.clientsIssuer "cn" "CP4I MQ Clients CA") }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $ca.name }}
+  namespace: {{ $p.certManagerNamespace }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  isCA: true
+  commonName: {{ $ca.cn }}
+  secretName: {{ $ca.name }}
+  duration: {{ $p.caDuration }}
+  renewBefore: {{ $p.caRenewBefore }}
+  privateKey:
+    algorithm: RSA
+    size: 4096
+    rotationPolicy: Always
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ $selfSigned }}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: {{ $ca.name }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  ca:
+    secretName: {{ $ca.name }}
+{{- end }}
+{{- end }}
+{{- $domain := include "mq.appsDomain" . }}
+{{- range $entry := .Values.queueManagers }}
+{{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
+{{- if $qm.tls.enabled }}
+{{- $svc := printf "%s-ibm-mq" $qm.name }}
+{{- $dns := list $qm.name $svc (printf "%s.%s.svc" $svc $ns) (printf "%s.%s.svc.cluster.local" $svc $ns) }}
+{{- with $domain }}{{ $dns = append $dns (printf "*.%s" .) }}{{ end }}
+{{- $dns = concat $dns ($qm.tls.dnsNames | default list) | uniq }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ $qm.name }}-server
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ include "mq.serverSecret" $qm }}
+  commonName: {{ $qm.name }}
+  dnsNames:
+    {{- toYaml $dns | nindent 4 }}
+  privateKey:
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ $p.serversIssuer }}
+{{- end }}
+{{- end }}
+{{- if include "mq.trustClients" . }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ .Release.Name }}-clients-ca-trust
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # Only its ca.crt is used: the public certificate of the clients CA.
+  secretName: {{ include "mq.clientsTrustSecret" . }}
+  commonName: {{ .Release.Name }}-clients-ca-trust
+  privateKey:
+    algorithm: RSA
+    size: 2048
+  usages:
+    - client auth
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ $p.clientsIssuer }}
+{{- end }}
+{{- range $c := $p.clientCertificates }}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: {{ required "pki.clientCertificates[].name is required." $c.name }}
+  namespace: {{ $c.namespace | default $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: {{ $c.name }}-tls
+  commonName: {{ $c.cn | default $c.name }}
+  {{- with $c.ou }}
+  subject:
+    organizationalUnits:
+      - {{ . }}
+  {{- end }}
+  privateKey:
+    algorithm: RSA
+    size: 2048
+  usages:
+    - digital signature
+    - key encipherment
+    - client auth
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: {{ $p.clientsIssuer }}
+  {{- with $c.pkcs12PasswordSecret }}
+  keystores:
+    pkcs12:
+      create: true
+      passwordSecretRef:
+        name: {{ .name }}
+        key: {{ .key | default "password" }}
+  {{- end }}
+{{- end }}
+{{- end }}

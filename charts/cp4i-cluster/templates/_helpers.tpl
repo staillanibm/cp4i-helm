@@ -24,3 +24,16 @@ Keys of global.versions that get a CatalogSource, as a JSON array.
 {{- end -}}
 {{- $out | toJson -}}
 {{- end -}}
+
+{{/*
+"true" when this release installs cert-manager: enabled, and no Subscription
+created outside of this release already exists (lookup is empty offline and
+with Argo CD, where the chart then always renders it).
+*/}}
+{{- define "cp4i-cluster.certManagerManaged" -}}
+{{- $cm := .Values.certManager -}}
+{{- if $cm.enabled -}}
+{{- $sub := lookup "operators.coreos.com/v1alpha1" "Subscription" $cm.operatorNamespace $cm.package -}}
+{{- if or (not $sub) (eq (dig "metadata" "annotations" "meta.helm.sh/release-name" "" $sub) .Release.Name) -}}true{{- end -}}
+{{- end -}}
+{{- end -}}

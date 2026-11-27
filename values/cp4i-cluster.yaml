@@ -1,0 +1,10 @@
+# =============================================================================
+# cp4i-cluster – see charts/cp4i-cluster/values.yaml for every setting.
+# =============================================================================
+
+# Only used with global.operators.scope=cluster: operators subscribed cluster-wide.
+clusterOperators:
+  subscribe:
+    - commonServices
+    - navigator
+    - mq

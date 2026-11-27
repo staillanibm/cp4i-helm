@@ -19,13 +19,21 @@ Operator scope
 {{- end -}}
 
 {{/*
+Namespace where the chart creates its resources (instances, gate):
+  namespace (chart values) > global.namespace (values/global.yaml) > helm -n
+*/}}
+{{- define "cp4i-lib.namespace" -}}
+{{- .Values.namespace | default (.Values.global).namespace | default .Release.Namespace -}}
+{{- end -}}
+
+{{/*
 Namespace where the operators (Subscriptions, CSVs) live.
 */}}
 {{- define "cp4i-lib.operatorNamespace" -}}
 {{- if eq (include "cp4i-lib.scope" .) "cluster" -}}
 {{- ((.Values.global).operators).clusterNamespace | default "openshift-operators" -}}
 {{- else -}}
-{{- .Release.Namespace -}}
+{{- include "cp4i-lib.namespace" . -}}
 {{- end -}}
 {{- end -}}
 
@@ -53,5 +61,5 @@ comes first (in cluster scope OLM copies the CSV there, unless
 OLMConfig.spec.features.disableCopiedCSVs is set), then the operator namespace.
 */}}
 {{- define "cp4i-lib.csvNamespaces" -}}
-{{- list .Release.Namespace (include "cp4i-lib.operatorNamespace" .) | uniq | join " " -}}
+{{- list (include "cp4i-lib.namespace" .) (include "cp4i-lib.operatorNamespace" .) | uniq | join " " -}}
 {{- end -}}

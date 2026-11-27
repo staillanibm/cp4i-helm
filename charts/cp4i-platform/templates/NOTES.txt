@@ -1,8 +1,13 @@
-cp4i-platform {{ .Chart.Version }} – release {{ .Release.Name }}, wave {{ include "cp4i-lib.wave" . }}, operators.scope={{ include "cp4i-lib.scope" . }}.
-{{- if include "cp4i-lib.inWave" (list . "1") }}
-Operators ready (the gate succeeded) in {{ include "cp4i-lib.operatorNamespace" . }}.
-{{- end }}
-{{- if and .Values.navigator.enabled (include "cp4i-lib.inWave" (list . "2")) }}
+cp4i-platform {{ .Chart.Version }} – release {{ .Release.Name }}, operators.scope={{ include "cp4i-lib.scope" . }}.
+Operators ready in {{ include "cp4i-lib.operatorNamespace" . }}.
+{{- if .Values.navigator.enabled }}
+{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/PlatformNavigator") }}
+
 PlatformNavigator {{ .Values.navigator.name }} created. Follow it with:
-  oc get platformnavigator {{ .Values.navigator.name }} -n {{ .Release.Namespace }} -w
+  oc get platformnavigator {{ .Values.navigator.name }} -n {{ include "cp4i-lib.namespace" . }} -w
+{{- else }}
+
+The Platform Navigator operator was just installed: run the same
+`helm upgrade --install` command again to create PlatformNavigator {{ .Values.navigator.name }}.
+{{- end }}
 {{- end }}

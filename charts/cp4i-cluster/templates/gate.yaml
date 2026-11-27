@@ -8,5 +8,11 @@
 {{- $reqs = append $reqs (dict "type" "csv" "key" $key) }}
 {{- end }}
 {{- end }}
+{{- with .Values.certManager }}{{ if .enabled }}
+{{- if include "cp4i-cluster.certManagerManaged" $ }}
+{{- $reqs = append $reqs (dict "type" "csv" "package" .package "csvPrefix" "cert-manager-operator" "namespace" .operatorNamespace) }}
+{{- end }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "apps" "resource" "deployments" "name" "cert-manager-webhook" "namespace" .namespace "for" "condition=Available") }}
+{{- end }}{{ end }}
 {{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
 {{- end }}

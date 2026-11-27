@@ -2,16 +2,18 @@
 # mq – IBM MQ queue managers.
 # Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
 #
-# deployment.wave
-#   "1"   Subscription (scope=namespace) + gate (waits for the MQ operator)
-#   "2"   QueueManagers and their MQSC / INI ConfigMaps
-#   "all" everything in one release (Argo CD, or operator already installed)
+# One release holds the operator and its instances. The first
+# `helm upgrade --install` installs the operator (and waits for it), the next
+# one creates the instances: Helm cannot create a CR before its CRD exists.
 # =============================================================================
 
-deployment:
-  wave: "all"
+# Namespace of this chart's resources. Empty = global.namespace.
+namespace: ""
 
 global:
+  # Namespace of the CP4I instances (and of the operators with scope=namespace).
+  # Empty = the helm release namespace (-n).
+  namespace: ""
   operators:
     scope: namespace          # namespace | cluster -- same value for every chart
     clusterNamespace: openshift-operators
@@ -19,6 +21,8 @@ global:
   catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
+  # auto: render the instances once their API exists | always: unconditionally
+  instances: auto
   # versions: {}              # from versions/<channel>.yaml
 
 # Defaults applied to every entry of queueManagers (entries override them).
@@ -28,6 +32,9 @@ queueManagerDefaults:
   version: ""
   license: ""
   almExample: quickstart-cp4i
+  # Pull secret for cp.icr.io (created by `make deploy` from ENTITLEMENT_KEY).
+  imagePullSecrets:
+    - ibm-entitlement-key
   use: NonProduction          # Production | NonProduction | Development
   availability: SingleInstance  # SingleInstance | NativeHA
   storage:
@@ -37,8 +44,20 @@ queueManagerDefaults:
   resources:
     requests: { cpu: 500m, memory: 1Gi }
     limits: { cpu: 500m, memory: 1Gi }
+  # Passed as is to spec.web (e.g. console, route, manualConfig).
   web:
     enabled: true
+  # TLS certificates issued by cert-manager (see pki below).
+  tls:
+    enabled: false
+    # Server certificate: used for the TLS channels (spec.pki.keys) and, with
+    # NativeHA, for the replication between the three instances.
+    # The Route wildcard (pki.appsDomain) and the Service names are always
+    # included; add more SANs here.
+    dnsNames: []
+    # Trust the clients CA, to authenticate clients by certificate (mutual TLS,
+    # SSLCAUTH(REQUIRED) + CHLAUTH SSLPEERMAP).
+    trustClientsCA: true
   # Inline MQSC / qm.ini content, mounted from a generated ConfigMap.
   mqsc: ""
   ini: ""
@@ -52,6 +71,32 @@ queueManagers:
     qmName: QM1               # queue manager name (default: name, upper-cased)
     mqsc: |
       DEFINE QLOCAL('DEMO.Q') REPLACE
+
+# Certificates, issued by cert-manager (installed by cp4i-cluster).
+pki:
+  # Create the CAs as ClusterIssuers (self-signed root, one CA for the servers,
+  # one for the clients). false = use existing ClusterIssuers with these names.
+  createIssuers: true
+  selfSignedIssuer: cp4i-mq-selfsigned
+  serversIssuer: cp4i-mq-servers-ca
+  clientsIssuer: cp4i-mq-clients-ca
+  caDuration: 87600h          # 10 years
+  caRenewBefore: 720h
+  # cert-manager cluster resource namespace: holds the CA secrets of the
+  # ClusterIssuers; the gate waits for the webhook there.
+  certManagerNamespace: cert-manager
+  # OpenShift router domain (apps.<cluster>), added as a wildcard SAN to the
+  # server certificates so clients can connect through the queue manager
+  # Route (SNI). Empty = read from the cluster (set it with Argo CD).
+  appsDomain: ""
+  # Client certificates signed by the clients CA. The role goes in the OU,
+  # matched by the CHLAUTH SSLPEERMAP rules of the MQSC.
+  clientCertificates: []
+  # - name: mq-test-producer    # Certificate name, Secret <name>-tls
+  #   namespace: mq-test        # default: the chart namespace (must exist)
+  #   ou: producer
+  #   # optional PKCS#12 keystore in the Secret (keystore.p12)
+  #   pkcs12PasswordSecret: { name: client-keystore-password, key: password }
 
 gate:
   enabled: true

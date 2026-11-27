@@ -2,18 +2,19 @@
 =============================================================================
 Gate: a Job that blocks until the chart's prerequisites are ready, so every
 chart can be installed on its own, in any order, and simply waits for what it
-needs instead of relying on a global wave numbering.
+needs.
 
-Helm CLI : post-install/post-upgrade hook of the release that carries it
-           (`helm upgrade --install` returns only once the gate succeeded).
+Helm CLI : post-install/post-upgrade hook (`helm upgrade --install` returns
+           only once the gate succeeded).
            NB: Helm checks every kind against the API *before* running hooks,
-           so a gate cannot protect CRs whose CRD is not installed yet: that is
-           why CRs live in a later release (deployment.wave) than the gate.
+           so CRs whose CRD is not installed yet are left out of the first
+           pass (see cp4i-lib.renderInstances).
 Argo CD  : Sync hook with its own sync-wave, between the Subscription and the
            CRs of the same Application.
 
 Requirement types (list passed as .requires):
   - type: csv            key: <versions key>        operator CSV Succeeded
+  - type: csv            package, [csvPrefix], namespace   (operator outside the matrix)
   - type: catalogsource  key: <versions key>        CatalogSource READY
   - type: resource       apiGroup, resource, name, [namespace], for
                          e.g. for: condition=Ready  (any `oc wait --for` value)
@@ -34,26 +35,35 @@ Usage:
 {{- $catNs := include "cp4i-lib.catalogNamespace" $root -}}
 {{- $csvNss := include "cp4i-lib.csvNamespaces" $root -}}
 {{- if and (eq $scope "cluster") (not (($gate.readOperatorNamespace) | default true)) -}}
-{{- $csvNss = $root.Release.Namespace -}}
+{{- $csvNss = (include "cp4i-lib.namespace" $root) -}}
 {{- end -}}
 {{- /* namespace -> list of RBAC rules */ -}}
 {{- $rules := dict -}}
 {{- $calls := list -}}
 {{- range $req := .requires -}}
 {{- if eq $req.type "csv" -}}
-{{- $v := include "cp4i-lib.versionEntry" (list $root $req.key) | fromYaml -}}
+{{- $v := dict -}}
+{{- $nss := $csvNss -}}
+{{- $subNs := ternary $opNs "" (has $opNs (splitList " " $csvNss)) -}}
+{{- if $req.key -}}
+{{- $v = include "cp4i-lib.versionEntry" (list $root $req.key) | fromYaml -}}
+{{- else -}}
+{{- /* operator outside the versions matrix: package, [csvPrefix], namespace */ -}}
+{{- $v = dict "package" (required "gate: a csv requirement needs key or package." $req.package) "csvPrefix" $req.csvPrefix -}}
+{{- $nss = required "gate: a csv requirement with package needs namespace." $req.namespace -}}
+{{- $subNs = $nss -}}
+{{- end -}}
 {{- $prefix := $v.csvPrefix | default $v.package -}}
-{{- range $ns := splitList " " $csvNss -}}
+{{- range $ns := splitList " " $nss -}}
 {{- $_ := set $rules $ns (append (get $rules $ns | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "clusterserviceversions" "subscriptions" "operatorgroups") "verbs" (list "get" "list"))) -}}
 {{- end -}}
-{{- $subNs := ternary $opNs "" (has $opNs (splitList " " $csvNss)) -}}
-{{- $calls = append $calls (printf "wait_csv %s %s %s %s" ($prefix | quote) ($csvNss | quote) ($v.package | quote) ($subNs | quote)) -}}
+{{- $calls = append $calls (printf "wait_csv %s %s %s %s" ($prefix | quote) ($nss | quote) ($v.package | quote) ($subNs | quote)) -}}
 {{- else if eq $req.type "catalogsource" -}}
 {{- $v := include "cp4i-lib.versionEntry" (list $root $req.key) | fromYaml -}}
 {{- $_ := set $rules $catNs (append (get $rules $catNs | default list) (dict "apiGroups" (list "operators.coreos.com") "resources" (list "catalogsources") "verbs" (list "get" "list" "watch"))) -}}
 {{- $calls = append $calls (printf "wait_res %s %s %s %s" ("catalogsources.operators.coreos.com" | quote) ($v.catalog.name | quote) ($catNs | quote) ("jsonpath={.status.connectionState.lastObservedState}=READY" | squote)) -}}
 {{- else if eq $req.type "resource" -}}
-{{- $ns := $req.namespace | default $root.Release.Namespace -}}
+{{- $ns := $req.namespace | default (include "cp4i-lib.namespace" $root) -}}
 {{- $res := ternary (printf "%s.%s" $req.resource $req.apiGroup) $req.resource (ne ($req.apiGroup | default "") "") -}}
 {{- $_ := set $rules $ns (append (get $rules $ns | default list) (dict "apiGroups" (list ($req.apiGroup | default "")) "resources" (list $req.resource) "verbs" (list "get" "list" "watch"))) -}}
 {{- $calls = append $calls (printf "wait_res %s %s %s %s" ($res | quote) ($req.name | quote) ($ns | quote) ($req.for | default "condition=Ready" | squote)) -}}
@@ -67,7 +77,7 @@ apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: {{ $name }}
-  namespace: {{ $root.Release.Namespace }}
+  namespace: {{ include "cp4i-lib.namespace" $root }}
   labels:
     {{- include "cp4i-lib.labels" $root | nindent 4 }}
   annotations:
@@ -102,14 +112,14 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ $name }}
-    namespace: {{ $root.Release.Namespace }}
+    namespace: {{ include "cp4i-lib.namespace" $root }}
 {{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ $name }}
-  namespace: {{ $root.Release.Namespace }}
+  namespace: {{ include "cp4i-lib.namespace" $root }}
   labels:
     {{- include "cp4i-lib.labels" $root | nindent 4 }}
   annotations:
@@ -133,7 +143,7 @@ data:
     diag_sub() { # <package> <subscription namespace or "">
       [ -n "$2" ] || return 0
       if [ -z "$(oc get operatorgroups.operators.coreos.com -n "$2" -o name 2>/dev/null)" ]; then
-        echo "  ! no OperatorGroup in $2: with scope=namespace, install cp4i-platform (wave 1) first."
+        echo "  ! no OperatorGroup in $2: with scope=namespace, install cp4i-platform first."
       fi
       oc get subscriptions.operators.coreos.com "$1" -n "$2" \
         -o jsonpath='{range .status.conditions[*]}  - {.type}={.status}: {.message}{"\n"}{end}' 2>/dev/null \
@@ -179,7 +189,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: {{ $name }}
-  namespace: {{ $root.Release.Namespace }}
+  namespace: {{ include "cp4i-lib.namespace" $root }}
   labels:
     {{- include "cp4i-lib.labels" $root | nindent 4 }}
   annotations:

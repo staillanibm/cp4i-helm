@@ -1,4 +1,4 @@
-{{- if include "cp4i-lib.inWave" (list . "2") }}
+{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- range $entry := .Values.queueManagers }}
 {{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
@@ -8,9 +8,13 @@
 {{- $_ := set $storage "size" $qm.storage.size }}
 {{- with $qm.storage.class }}{{ $_ := set $storage "class" . }}{{ end }}
 {{- end }}
+{{- $availability := dict "type" $qm.availability }}
+{{- if and $qm.tls.enabled (eq $qm.availability "NativeHA") }}
+{{- $_ := set $availability "tls" (dict "secretName" (include "mq.serverSecret" $qm)) }}
+{{- end }}
 {{- $queueManager := dict
       "name" $qm.qmName
-      "availability" (dict "type" $qm.availability)
+      "availability" $availability
       "resources" $qm.resources
       "storage" (dict "queueManager" $storage) }}
 {{- if $qm.mqsc }}
@@ -22,8 +26,20 @@
 {{- $spec := dict
       "license" (dict "accept" true "use" $qm.use "license" (include "cp4i-lib.operandLicense" (merge (dict "value" $qm.license) $args)))
       "version" (include "cp4i-lib.operandVersion" (merge (dict "value" $qm.version) $args))
-      "web" (dict "enabled" $qm.web.enabled)
+      "web" $qm.web
       "queueManager" $queueManager }}
+{{- if $qm.tls.enabled }}
+{{- $pki := dict "keys" (list (dict "name" "default" "secret" (dict "secretName" (include "mq.serverSecret" $qm) "items" (list "tls.key" "tls.crt" "ca.crt")))) }}
+{{- if $qm.tls.trustClientsCA }}
+{{- $_ := set $pki "trust" (list (dict "name" "clientsca" "secret" (dict "secretName" (include "mq.clientsTrustSecret" $) "items" (list "ca.crt")))) }}
+{{- end }}
+{{- $_ := set $spec "pki" $pki }}
+{{- end }}
+{{- with $qm.imagePullSecrets }}
+{{- $secrets := list }}
+{{- range . }}{{ $secrets = append $secrets (dict "name" .) }}{{ end }}
+{{- $_ := set $spec "imagePullSecrets" $secrets }}
+{{- end }}
 {{- with $qm.env }}
 {{- $_ := set $spec "template" (dict "pod" (dict "containers" (list (dict "name" "qmgr" "env" .)))) }}
 {{- end }}
@@ -33,7 +49,7 @@ apiVersion: mq.ibm.com/v1beta1
 kind: QueueManager
 metadata:
   name: {{ $qm.name }}
-  namespace: {{ $.Release.Namespace }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
   labels:
     {{- include "cp4i-lib.labels" $ | nindent 4 }}
   annotations:

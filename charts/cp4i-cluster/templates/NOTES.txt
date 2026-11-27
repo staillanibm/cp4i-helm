@@ -12,3 +12,7 @@ Cluster-wide Subscriptions in {{ include "cp4i-lib.operatorNamespace" . }}: {{ j
 
 scope=namespace: Subscriptions are created by cp4i-platform and by each product chart.
 {{- end }}
+{{- if .Values.certManager.enabled }}
+
+cert-manager: {{ ternary (printf "installed by this release (%s, channel %s)" .Values.certManager.package .Values.certManager.channel) "already installed, left alone" (eq (include "cp4i-cluster.certManagerManaged" .) "true") }}; operands in {{ .Values.certManager.namespace }}.
+{{- end }}

@@ -1,4 +1,4 @@
-{{- if and .Values.navigator.enabled (include "cp4i-lib.inWave" (list . "2")) }}
+{{- if and .Values.navigator.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/PlatformNavigator")) }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- $n := .Values.navigator }}
 {{- $args := dict "root" . "key" "navigator" "kind" "PlatformNavigator" "example" $n.almExample }}
@@ -12,7 +12,7 @@ apiVersion: integration.ibm.com/v1beta1
 kind: PlatformNavigator
 metadata:
   name: {{ $n.name }}
-  namespace: {{ .Release.Namespace }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
   labels:
     {{- include "cp4i-lib.labels" . | nindent 4 }}
   annotations:

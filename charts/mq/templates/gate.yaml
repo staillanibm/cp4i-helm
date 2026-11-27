@@ -1,4 +1,7 @@
-{{- if and .Values.gate.enabled (include "cp4i-lib.inWave" (list . "1")) }}
+{{- if .Values.gate.enabled }}
 {{- $reqs := concat (list (dict "type" "csv" "key" "mq")) (.Values.gate.extraRequires | default list) }}
+{{- if include "mq.tlsUsed" . }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "apps" "resource" "deployments" "name" "cert-manager-webhook" "namespace" .Values.pki.certManagerNamespace "for" "condition=Available") }}
+{{- end }}
 {{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
 {{- end }}

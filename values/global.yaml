@@ -1,0 +1,15 @@
+# =============================================================================
+# Settings shared by every chart. Passed to each one with -f values/global.yaml
+# (after the versions matrix, before values/<chart>.yaml).
+# =============================================================================
+global:
+  # Namespace of the CP4I instances (and of the operators with scope=namespace).
+  # A chart can override it with namespace: in values/<chart>.yaml.
+  namespace: cp4i
+  operators:
+    # namespace: operators installed in the CP4I namespace
+    # cluster  : operators installed cluster-wide (openshift-operators)
+    scope: cluster
+  license:
+    # Set to true to accept the IBM license.
+    accept: false

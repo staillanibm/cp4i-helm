@@ -3,6 +3,9 @@
 # Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
 # =============================================================================
 
+# Namespace of the gate Job. Not global.namespace: this chart is cluster-wide.
+namespace: openshift-operators
+
 global:
   operators:
     # namespace | cluster -- must be the same value for every chart.
@@ -38,6 +41,19 @@ clusterOperators:
   commonServicesNamespace:
     create: true
     name: ibm-common-services
+
+# cert-manager Operator for Red Hat OpenShift: issues the TLS certificates of the
+# CP4I instances (e.g. MQ queue managers). Cluster-wide, whatever the scope.
+# Left alone when it is already installed (Subscription not created by Helm).
+certManager:
+  enabled: true
+  package: openshift-cert-manager-operator
+  channel: stable-v1
+  source: redhat-operators
+  operatorNamespace: cert-manager-operator
+  # Namespace of the cert-manager operands (fixed by the operator); it also
+  # holds the CA secrets of the ClusterIssuers.
+  namespace: cert-manager
 
 gate:
   enabled: true
