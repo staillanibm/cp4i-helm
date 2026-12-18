@@ -1,0 +1,16 @@
+# Offline rendering / linting only: no lookup is possible without a cluster.
+global:
+  license:
+    accept: true
+  storage:
+    blockClass: lint-block
+integration:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+runtimeDefaults:
+  version: "0.0.0-lint"
+  license: L-LINT-ONLY
+runtimes:
+  - name: lintruntime
+monitoring:
+  enabled: true

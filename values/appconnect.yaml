@@ -2,34 +2,25 @@
 # appconnect – see charts/appconnect/values.yaml for every setting.
 # =============================================================================
 
-# Namespace of this chart. Empty = global.namespace (values/global.yaml).
-namespace: ""
-
 # Dashboard, Switch Server and Designer (mapping assist): chart defaults.
 # File storage (Dashboard, mapping assist): global.storage.fileClass.
 
 configurations:
-  # BAR files downloaded from servers without authentication (BAR server of the
-  # chart, public GitHub repositories).
+  # BAR files downloaded from servers without authentication (e.g. public
+  # GitHub repositories).
   - name: public-barauth
     type: barauth
     description: BAR files from servers without authentication
     data: '{"authType":"BASIC_AUTH","credentials":{"username":"","password":""}}'
 
-# Serves the BAR files of the chart (charts/appconnect/files/bars, built from
-# samples/ace): http://appconnect-bars.cp4i.svc:8080/<file>.bar
-barServer:
-  enabled: true
-
-integrationRuntimes:
-  # POST /hello puts the request body on TEST.QUEUE of mq-nativeha (mutual TLS,
-  # client certificate ace-mq-client of values/mq.yaml) and returns it; traces
-  # to Integration Monitoring (the chart builds the token vault).
-  - name: hello-mq
-    barURL:
-      - http://appconnect-bars.cp4i.svc:8080/hello-mq.bar
-    configurations: [public-barauth]
-    monitoring:
-      enabled: true
-    mqClient:
-      enabled: true
+# Your runtimes, e.g.:
+# integrationRuntimes:
+#   - name: my-flows
+#     barURL:
+#       - https://github.com/<org>/<repo>/raw/main/my-flows.bar
+#     configurations: [public-barauth]
+#     monitoring:
+#       enabled: true           # traces to Integration Monitoring
+#     mqClient:
+#       enabled: true           # MQ key repository (client certificate ace-mq-client of values/mq.yaml)
+integrationRuntimes: []

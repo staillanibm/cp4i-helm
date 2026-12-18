@@ -1,0 +1,24 @@
+{{- if .Values.analytics.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $a := .Values.analytics }}
+{{- $spec := include "apiconnect.common" (dict "root" . "kind" "AnalyticsCluster" "example" "api-analytics") | fromYaml }}
+{{- $_ := set $spec "profile" $a.profile }}
+{{- $_ = set $spec "microServiceSecurity" "certManager" }}
+{{- $_ = set $spec "certManagerIssuer" (dict "name" "selfsigning-issuer" "kind" "Issuer") }}
+{{- $_ = set $spec "ingestion" (dict "endpoint" (include "apiconnect.endpoint" (dict "root" . "name" "apic-ai") | fromYaml)) }}
+{{- $_ = set $spec "mtlsValidateClient" true }}
+{{- $_ = set $spec "analyticsMode" true }}
+{{- /* The webMethods Developer Portal shows its analytics. */}}
+{{- $_ = set $spec "devPortalMode" .Values.devPortal.enabled }}
+{{- $_ = set $spec "federatedAPIManagementMode" false }}
+{{- $_ = set $spec "storage" (dict "type" "shared" "shared" (dict "volumeClaimTemplate" (dict
+      "storageClassName" (include "cp4i-lib.storageClass" (dict "root" . "kind" "block" "value" $a.storageClass))
+      "volumeSize" $a.volumeSize))) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($a.extraSpec | default dict)) }}
+apiVersion: analytics.apiconnect.ibm.com/v1beta1
+kind: AnalyticsCluster
+metadata:
+  {{- include "apiconnect.metadata" (dict "root" . "name" $a.name) | nindent 2 }}
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

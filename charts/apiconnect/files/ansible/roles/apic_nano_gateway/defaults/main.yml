@@ -1,0 +1,5 @@
+---
+# Issuer of the nano-gateway-app certificate (cert-manager): the ingress
+# issuer of the API Connect operator. Always passed by the post-config Job.
+apic_nanogateway_cert_issuer: apic-ingress-cluster-issuer
+apic_nanogateway_cert_issuer_kind: ClusterIssuer

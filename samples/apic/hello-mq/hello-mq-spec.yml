@@ -1,0 +1,37 @@
+openapi: 3.0.3
+info:
+  title: Hello MQ
+  version: '1'
+  description: >-
+    Puts the request body on TEST.QUEUE of the queue manager mq-nativeha,
+    through the App Connect runtime hello-mq, and returns it.
+  contact:
+    name: CP4I demo
+servers:
+  - url: /hello-mq
+tags:
+  - name: messaging
+paths:
+  /:
+    post:
+      operationId: putMessage
+      summary: Put a message on TEST.QUEUE
+      description: Sends the body to App Connect, which puts it on TEST.QUEUE and returns it.
+      tags: [messaging]
+      requestBody:
+        required: true
+        content:
+          text/plain: {}
+      responses:
+        '200':
+          description: The message, returned by App Connect
+          content:
+            text/plain: {}
+components:
+  securitySchemes:
+    clientId:
+      type: apiKey
+      in: header
+      name: X-IBM-Client-Id
+security:
+  - clientId: []

@@ -1,0 +1,33 @@
+# =============================================================================
+# cp4i-operators – see charts/cp4i-operators/values.yaml for every setting.
+# =============================================================================
+
+# Operators of the products to deploy (keys of versions/<channel>.yaml).
+subscribe:
+  - commonServices
+  - navigator
+  - integrationMonitoring
+  - mq
+  - appconnect
+  - eem
+  - apiconnect
+  - webmethods          # CD only: remove it with versions/sc2.yaml
+
+# API Connect Nano Gateway (values/apiconnect.yaml): its Nano Gateway and
+# Valkey operators.
+# Operators that run out of memory with their defaults (OLM applies these
+# resources to every container of the operator pod):
+#   eem: "Java heap space" with 1Gi;
+#   integrationMonitoring: manager OOMKilled at 128Mi while upgrading 12.4.13 -> 12.4.17.
+subscriptionConfig:
+  integrationMonitoring:
+    resources:
+      requests: { cpu: 10m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+  eem:
+    resources:
+      requests: { cpu: 200m, memory: 1Gi }
+      limits: { cpu: "1", memory: 2Gi }
+
+nano:
+  enabled: true

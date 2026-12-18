@@ -1,0 +1,10 @@
+kind: URISchemes
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-uri
+  namespace: hello-mq
+  version: '1'
+  tags: []
+spec:
+  uriSchemes:
+    - https

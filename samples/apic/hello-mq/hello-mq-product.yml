@@ -1,0 +1,42 @@
+kind: Product
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  description: HTTP to MQ through App Connect
+spec:
+  apis:
+    - $ref: hello-mq:hello-mq-api:1
+  plans:
+    - $ref: hello-mq:hello-mq-plan:1
+  extensions:
+    # Runtime of the product on the Nano Gateway: one replica at least, no
+    # scale to zero (else the first call after 60 s idle waits ~5 s).
+    dp-nano-gateway:
+      apiVersion: api.ibm.com/v1
+      spec:
+        replicas: 1
+        autoScaling:
+          enabled: true
+          hpa:
+            enabled: true
+            minReplicas: 1
+            maxReplicas: 3
+            targetUtilization:
+              cpu: 80
+    portal-config:
+      apiVersion: api.ibm.com/v1
+      spec:
+        visibility:
+          view:
+            type: public
+            orgs: []
+            enabled: true
+            tags: []
+          subscribe:
+            type: authenticated
+            orgs: []
+            enabled: true
+            tags: []

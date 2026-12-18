@@ -1,0 +1,9 @@
+apiVersion: v2
+name: apiconnect
+description: IBM API Connect for Cloud Pak for Integration - operator Subscription (scope=namespace), Management, Analytics, Nano Gateway and webMethods Developer Portal (one CR per subsystem), and their post-configuration (Ansible Job).
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

@@ -1,0 +1,10 @@
+eem {{ .Chart.Version }} – release {{ .Release.Name }}.
+{{ include "cp4i-lib.gateNotes" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+
+Instances:
+  oc get eventendpointmanagement,eventgateway -n {{ $ns }}
+{{- if .Values.manager.enabled }}
+Event Manager UI:
+  oc get eventendpointmanagement {{ .Values.manager.name }} -n {{ $ns }} -o jsonpath='{.status.endpoints[?(@.name=="ui")].uri}{"\n"}'
+{{- end }}

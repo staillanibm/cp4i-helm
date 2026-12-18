@@ -1,0 +1,18 @@
+kind: Telemetry
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-telemetry
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  verbosity:
+    - level: detailed
+      onSuccessTrimTo: detailed
+      inboundLevel: detailed
+      outboundLevel: detailed
+      operations:
+        - method: POST

@@ -6,9 +6,9 @@ Helm alone, with `make`, or with Argo CD / OpenShift GitOps.
 ## Quick start
 
 ```bash
-cp .env.example .env            # set ENTITLEMENT_KEY
-$EDITOR values/global.yaml      # namespace, operators.scope, license.accept: true
-make deploy                     # catalogs, cert-manager, namespace, Platform Navigator, Monitoring, MQ, App Connect
+cp .env.example .env            # set CR_PASSWORD (entitlement key), CP4I_NAMESPACE
+$EDITOR values/global.yaml      # operators.scope, license.accept: true
+make deploy                     # operators (catalogs, cert-manager, Subscriptions), then Platform Navigator, Monitoring, MQ, App Connect, EEM, API Connect
 ```
 
 ## Layout
@@ -16,11 +16,14 @@ make deploy                     # catalogs, cert-manager, namespace, Platform Na
 ```
 charts/
   cp4i-lib/        shared helpers (library chart)
-  cp4i-cluster/    operator catalogs, cert-manager – once per cluster
-  cp4i-platform/   OperatorGroup, Foundational services, Platform Navigator – once per namespace
+  cp4i-operators/  every operator: catalogs, cert-manager, Subscriptions, Nano Gateway / Valkey operators
+  cp4i-platform/   Platform Navigator – once per namespace
   monitoring/      IBM Integration Monitoring (end-to-end monitoring)
   mq/              IBM MQ queue managers
   appconnect/      IBM App Connect: Dashboard, Switch Server, Designer, runtimes
+  eem/             IBM Event Endpoint Management: Event Manager, Event Gateways
+  apiconnect/      IBM API Connect: Management, Analytics, Nano Gateway, webMethods Developer Portal
+  webmethods/      IBM webMethods Integration: instance and runtimes (CD only)
 versions/
   cd.yaml          operator catalogs of the Continuous Delivery channel
   sc2.yaml         operator catalogs of the Long Term Support channel
@@ -35,12 +38,23 @@ Every chart receives, in this order (last wins):
 
 1. `versions/<channel>.yaml`: catalog images (pinned by digest), operator packages
    and channels.
-2. `values/global.yaml`: target namespace, operator scope and license acceptance.
+2. `values/global.yaml`: operator scope, license acceptance, storage.
 3. `values/<chart>.yaml`: the chart's own settings. `charts/<chart>/values.yaml`
    documents all of them.
 4. `values/<chart>.local.yaml`, if present: git-ignored personal overrides.
 
-Secrets are not in values files: the entitlement key comes from `.env`.
+Secrets are not in values files: the registry credentials come from `.env`
+(`CR_URL`, `CR_USERNAME`, `CR_PASSWORD`), with the CP4I namespace
+(`CP4I_NAMESPACE`).
+
+### Registry
+
+`cp4i-operators` creates the pull secret `ibm-entitlement-key` (the name every
+chart refers to) from `CR_URL`, `CR_USERNAME` and `CR_PASSWORD`. For the IBM
+Entitled Registry: `cp.icr.io`, `cp` and the entitlement key. Another registry
+(a mirror of the IBM images) needs its own credentials there, and the cluster
+must redirect the IBM image names to it (`ImageDigestMirrorSet`): the operators
+and the charts keep referring to `cp.icr.io/...` images.
 
 ### Storage
 
@@ -54,11 +68,15 @@ A chart setting (`storage.class`…) overrides them.
 
 ### Namespace
 
-`global.namespace` in `values/global.yaml` (default `cp4i`) is where the instances
-are created, and the operators too with `scope: namespace`. To put one product
-elsewhere, set `namespace:` in its `values/<chart>.yaml`. The Helm release is
-stored in that same namespace. `cp4i-cluster` always lives in
-`openshift-operators`.
+One namespace for CP4I: `CP4I_NAMESPACE` in `.env` (default `cp4i`). Every
+chart is installed in it (`-n "$CP4I_NAMESPACE"`) and creates its resources
+there: the release namespace is the CP4I namespace. With `scope: namespace`,
+the operators go there too.
+
+`cp4i-operators` creates the namespace (`--create-namespace`), plus
+`datapower-nano-system` (Nano Gateway operator, fixed by the API Connect docs)
+and, with `scope: cluster`, `ibm-common-services` (Foundational Services), each
+with the pull secret `ibm-entitlement-key`.
 
 ### Versions
 
@@ -68,22 +86,34 @@ stored in that same namespace. `cp4i-cluster` always lives in
   Set them in `values/<chart>.yaml` to pin them. They are mandatory with Argo CD
   and for offline rendering, where the operator cannot be queried.
 
-### Operator scope
+### Operators
 
-`global.operators.scope` in `values/global.yaml`:
+Every operator belongs to the `cp4i-operators` chart (cluster administrator):
+CatalogSources, cert-manager, the Subscriptions of the products listed in
+`subscribe` (`values/cp4i-operators.yaml`) and the Nano Gateway / Valkey
+operators of API Connect, which OLM does not deliver. The product charts only
+create instances: uninstalling one never removes an operator.
+
+`global.operators.scope` in `values/global.yaml` only changes where the
+operators go:
 
 | | `namespace` (default) | `cluster` |
 |---|---|---|
-| Operators | in the CP4I namespace | in `openshift-operators`, for every namespace |
-| Subscriptions | created by `cp4i-platform` and by each product chart | all created by `cp4i-cluster` (`clusterOperators.subscribe` in `values/cp4i-cluster.yaml`) |
-| OperatorGroup | created by `cp4i-platform` | none needed |
+| Subscriptions | in the CP4I namespace | in `openshift-operators`, for every namespace |
+| OperatorGroup | `cp4i-og`, created by `cp4i-operators` | none needed (`global-operators`) |
+| Foundational Services (Keycloak) | in the CP4I namespace | in `ibm-common-services`, created by `cp4i-operators` |
 
-A Subscription always belongs to the chart that matches its scope, so uninstalling
-a product from one namespace never removes an operator other namespaces use.
+Use the same scope for a given operator on the whole cluster: OLM refuses an
+operator in a namespace already watched by the same cluster-wide operator.
+
+The Nano Gateway operator runs in `datapower-nano-system`, the Valkey operator
+in the CP4I namespace (namespace of the gateway), as in the API Connect docs.
+Their CRDs are kept on `helm uninstall`: deleting a CRD deletes every resource
+of its kind.
 
 ## Certificates
 
-`cp4i-cluster` installs the cert-manager Operator for Red Hat OpenShift
+`cp4i-operators` installs the cert-manager Operator for Red Hat OpenShift
 (`certManager` in its values), unless it is already installed. Its gate waits
 for the cert-manager webhook.
 
@@ -102,18 +132,20 @@ TLS channel `TEST.SVRCONN`: a client certificate with `OU=producer` may put to
 
 ## How a chart installs
 
-Each chart is one Helm release that holds both its operator Subscription and its
-instances, and can be installed at any time, in any order:
+`cp4i-operators` first, then the product charts: each one in a single
+`helm upgrade --install`. The operators being installed beforehand, their CRDs
+exist when a product chart creates its instances.
 
-1. **`helm upgrade --install`** returns at once. It creates the Subscription and a
-   *gate* Job, `<release>-gate-<revision>`, that waits until the operator is
-   ready and prints its progress every 30 seconds. Follow it with the
-   `oc logs -f job/...` command printed in the release notes: it ends when the
-   gate does, with ✓ or ✗.
-2. **Same command again, once the gate succeeded** (only when the operator was
-   not installed yet, i.e. with `scope: namespace`): the CRDs now exist, so the
-   instances are created. Helm cannot create a resource whose CRD does not
-   exist. The release notes say when this second run is needed.
+`helm upgrade --install` returns at once. It creates the resources and a *gate*
+Job, `<release>-gate-<revision>`, that waits until they are ready and prints
+its progress every 30 seconds. Follow it with the `oc logs -f job/...` command
+printed in the release notes: it ends when the gate does, with ✓ or ✗.
+
+- `cp4i-operators`: CatalogSources READY, each operator CSV Succeeded,
+  cert-manager webhook and Nano Gateway / Valkey operators Available.
+- Product charts: their instances (Platform Navigator Ready, Monitoring traces
+  endpoint, queue managers Running, App Connect instances Ready, EEM instances
+  Running, API Connect subsystems Running then the post-configuration Job).
 
 The gate also waits for anything else the chart declares, e.g. in
 `values/mq.yaml`:
@@ -128,33 +160,53 @@ gate:
       for: condition=Ready
 ```
 
-While it waits for an operator whose Subscription the chart owns, the gate
-also checks it: OLM does not retry a failed resolution on its own (typically
+While it waits for an operator, the gate of `cp4i-operators` also checks its
+Subscription: OLM does not retry a failed resolution on its own (typically
 when a Subscription is created together with its CatalogSource, before the
 catalog serves), so the gate annotates a `ResolutionFailed` Subscription every
 minute to have OLM resolve it again.
 
-If the gate times out (`gate.timeoutSeconds`, 25 minutes), it prints why: no
+Each chart can go without its gate: `--set gate.enabled=false` (or
+`gate.enabled: false` in its values file). Nothing then waits for the chart:
+check yourself that it is ready before installing the next one, e.g. after
+`cp4i-operators`:
+
+```bash
+oc wait subscription --all -n "$CP4I_NAMESPACE" --for=jsonpath='{.status.state}'=AtLatestKnown --timeout=30m
+oc wait csv --all -n "$CP4I_NAMESPACE" --for=jsonpath='{.status.phase}'=Succeeded --timeout=30m
+```
+
+If the gate times out (`gate.timeoutSeconds`), it prints why: no
 OperatorGroup, the Subscription conditions (`ResolutionFailed`…), or the status
 of the awaited resource. The Helm release itself stays `deployed`: run the
 same command again to start a new gate.
+
+The Platform Navigator discovers the kinds of instances only when it starts:
+started before an operator, it does not list that operator's instances. When
+an operator is added later, the gate of `cp4i-operators`
+(`gate.refreshNavigator: true`) restarts the Navigator pod of the CP4I
+namespace when it is older than the operator's CSV
+(`↻ Platform Navigator …` in the gate log; the UI is back within a minute or
+two). This happens once per operator install or upgrade.
 
 ## Deploying
 
 ### With make
 
 ```bash
-make deploy                         # everything, in the order of PRODUCTS
-make install PRODUCT=mq             # one chart (runs both passes)
+make deploy                         # cp4i-operators, then PRODUCTS in this order
+make install PRODUCT=mq             # one chart
 make uninstall PRODUCT=mq
 make status
+make info                           # URLs, users and passwords of what is deployed
 make lint                           # offline checks, both scopes
 make template PRODUCT=mq            # offline rendering
 ```
 
 Variables: `CHANNEL` (`cd` or `sc2`, default `cd`), `PRODUCTS` (default
-`cp4i-platform monitoring mq appconnect`). Each namespace is created, with the `ibm-entitlement-key`
-secret, before its first chart is installed.
+`cp4i-platform monitoring mq appconnect eem apiconnect`). `cp4i-operators`
+creates the namespaces and the `ibm-entitlement-key` pull secrets (registry
+and credentials from `.env`).
 
 ### With Helm only
 
@@ -173,7 +225,7 @@ the command ends when the gate does, e.g.
 ```
 
 ```
-✓ all prerequisites of cp4i-cluster are ready.
+✓ all prerequisites of cp4i-operators are ready.
 ```
 
 Move on to the next step only once the log ends with ✓. On a first install,
@@ -184,268 +236,75 @@ Subscriptions.
 
 ```bash
 set -a; . ./.env; set +a
-helm dependency update charts/cp4i-cluster
+helm dependency update charts/cp4i-operators
 helm dependency update charts/cp4i-platform
+helm dependency update charts/monitoring
 helm dependency update charts/mq
+helm dependency update charts/appconnect
+helm dependency update charts/eem
+helm dependency update charts/apiconnect
+helm dependency update charts/webmethods
 ```
 
 Check:
 
 ```bash
-[ -n "$ENTITLEMENT_KEY" ] && echo "ENTITLEMENT_KEY loaded"
+[ -n "$CR_PASSWORD" ] && echo "registry $CR_URL, user $CR_USERNAME, password loaded"
+echo "$CP4I_NAMESPACE"         # CP4I namespace (.env)
 ls charts/*/charts/            # cp4i-lib-<version>.tgz in each chart
 ```
 
-**2. Namespace and pull secret**
+**2. Charts, in this order**
 
-```bash
-oc create namespace cp4i
-oc create secret docker-registry ibm-entitlement-key -n cp4i \
-  --docker-server=cp.icr.io --docker-username=cp --docker-password="$ENTITLEMENT_KEY"
-```
+`cp4i-operators` creates the CP4I namespace and the pull secrets. Each chart
+has its own README: what it installs, its prerequisites and
+settings, the install command, how to follow it (with or without its gate) and
+how to check it. Move on to the next chart only once the previous one is
+ready.
 
-Check:
+| # | Chart |
+|---|---|
+| 1 | [`cp4i-operators`](charts/cp4i-operators/README.md) |
+| 2 | [`cp4i-platform`](charts/cp4i-platform/README.md) |
+| 3 | [`monitoring`](charts/monitoring/README.md) |
+| 4 | [`mq`](charts/mq/README.md) |
+| 5 | [`appconnect`](charts/appconnect/README.md) |
+| 6 | [`eem`](charts/eem/README.md) |
+| 7 | [`apiconnect`](charts/apiconnect/README.md) |
+| 8 | [`webmethods`](charts/webmethods/README.md) |
 
-```bash
-oc get secret ibm-entitlement-key -n cp4i      # TYPE kubernetes.io/dockerconfigjson
-```
+The `-n` of every command is `$CP4I_NAMESPACE`, so each release sits next to
+its resources.
 
-**3. Catalogs, cert-manager and cluster-wide operators**
+**End-to-end flow: API Connect → App Connect → MQ**
 
-```bash
-helm upgrade --install cp4i-cluster charts/cp4i-cluster -n openshift-operators \
-  -f versions/cd.yaml -f values/global.yaml -f values/cp4i-cluster.yaml
-```
-
-Follow (command from the release notes; `-1` is the release revision):
-
-```bash
-oc logs -f job/cp4i-cluster-gate-1 -n openshift-operators --pod-running-timeout=5m
-# or, without the gate, the OLM objects themselves (one type per watch):
-oc get subscriptions.operators.coreos.com -n openshift-operators -w \
-  -o custom-columns=NAME:.metadata.name,STATE:.status.state,CSV:.status.currentCSV
-oc get csv -n openshift-operators -w
-```
-
-Check:
-
-```bash
-helm status cp4i-cluster -n openshift-operators                     # STATUS: deployed
-oc get catalogsource -n openshift-marketplace \
-  -o custom-columns=NAME:.metadata.name,STATE:.status.connectionState.lastObservedState   # READY
-oc get csv -n cert-manager-operator                                  # cert-manager-operator  Succeeded
-oc get deploy -n cert-manager                                        # cert-manager, -cainjector, -webhook 1/1
-oc get subscriptions.operators.coreos.com -n openshift-operators     # scope=cluster: ibm-common-service-operator,
-                                                                     #   ibm-integration-platform-navigator, ibm-mq,
-                                                                     #   ibm-integration-monitoring
-oc get csv -n openshift-operators | grep -E 'ibm-common-service|navigator|ibm-mq|integration-monitoring'   # Succeeded
-```
-
-**4. Platform Navigator**
-
-The `-n` of this step and the next one is the namespace set in
-`values/global.yaml`, so the release sits next to its resources. With
-`scope: namespace`, run each of them twice: operator first, then instances.
-
-```bash
-helm upgrade --install cp4i-platform charts/cp4i-platform -n cp4i \
-  -f versions/cd.yaml -f values/global.yaml -f values/cp4i-platform.yaml
-```
-
-Follow:
-
-```bash
-oc logs -f job/cp4i-platform-gate-1 -n cp4i --pod-running-timeout=5m
-```
-
-Check (the Platform Navigator takes 20 to 40 minutes to become Ready):
-
-```bash
-helm status cp4i-platform -n cp4i                          # STATUS: deployed
-oc get platformnavigator cp4i-navigator -n cp4i -w         # READY: True
-```
-
-Console URL and first login (temporary password, to be changed at first login):
-
-```bash
-oc get platformnavigator cp4i-navigator -n cp4i -o jsonpath='{.status.endpoints[?(@.name=="navigator")].uri}{"\n"}'
-oc extract secret/integration-admin-initial-temporary-credentials -n ibm-common-services --to=-
-```
-
-**5. Integration Monitoring (end-to-end monitoring)**
-
-With `scope: cluster`, its operator comes from step 3 (`integrationMonitoring`
-in `values/cp4i-cluster.yaml`). The gate waits for the operator, then for the
-`Monitoring` instance to be Ready (timeout 40 minutes): the queue managers of
-step 6 read its endpoint.
-
-```bash
-helm upgrade --install monitoring charts/monitoring -n cp4i \
-  -f versions/cd.yaml -f values/global.yaml -f values/monitoring.yaml
-```
-
-Follow:
-
-```bash
-oc logs -f job/monitoring-gate-1 -n cp4i --pod-running-timeout=5m
-```
-
-Check:
-
-```bash
-helm status monitoring -n cp4i                              # STATUS: deployed
-oc get monitoring e2e-monitoring -n cp4i -w                 # Ready
-oc get monitoring e2e-monitoring -n cp4i \
-  -o jsonpath='{range .status.endpoints[*]}{.name}: {.uri}{"\n"}{end}'   # ui (console), grpcs (traces)
-oc get secret e2em -n cp4i                                  # TYPE kubernetes.io/service-account-token, DATA 3
-oc get rolebinding e2e-monitoring-e2em-traces -n cp4i
-```
-
-**6. MQ**
-
-`monitoring.enabled: true` in `values/mq.yaml` sends the traces of the queue
-manager to the `Monitoring` instance of step 5, which must be Ready first.
-
-The MQ operator writes the defaults of `spec.telemetry` into the QueueManager
-(`instana.enabled: false`). The first time a release sets that field, Helm
-(server-side apply) refuses with `conflict with "manager" …`: add
-`--force-conflicts` to that one `helm upgrade`, so that Helm takes the field
-over.
-
-```bash
-helm upgrade --install mq charts/mq -n cp4i \
-  -f versions/cd.yaml -f values/global.yaml -f values/mq.yaml
-```
-
-Follow:
-
-```bash
-oc logs -f job/mq-gate-1 -n cp4i --pod-running-timeout=5m
-```
-
-Check:
-
-```bash
-helm status mq -n cp4i                                        # STATUS: deployed
-oc get clusterissuer                                          # cp4i-mq-selfsigned, -servers-ca, -clients-ca  READY True
-oc get certificate -n cert-manager                            # cp4i-mq-servers-ca, cp4i-mq-clients-ca  READY True
-oc get certificate -n cp4i                                    # mq-nativeha-server, mq-clients-ca-trust,
-                                                              #   mq-test-producer, mq-test-consumer  READY True
-oc get queuemanager mq-nativeha -n cp4i -w                    # PHASE: Running
-oc get pods -n cp4i -l app.kubernetes.io/instance=mq-nativeha # 3 pods, one 1/1 (active), two 0/1 (replicas)
-oc exec -n cp4i mq-nativeha-ibm-mq-0 -- dspmq -o nativeha -x  # one Active, two Replica, all INSYNC(yes)
-oc get route -n cp4i | grep mq-nativeha                       # qm route (TLS passthrough) and web console
-oc get queuemanager mq-nativeha -n cp4i -o jsonpath='{.spec.telemetry}{"\n"}'   # instana enabled, agentHost = Monitoring
-```
-
-**7. App Connect**
-
-Dashboard, Switch Server, Designer (with mapping assist), the Configurations
-and the IntegrationRuntimes of `values/appconnect.yaml`. With `scope: cluster`,
-the operator comes from step 3 (`appconnect` in `values/cp4i-cluster.yaml`).
-
-`values/appconnect.yaml` declares the sample runtime `hello-mq` (`samples/ace`):
-`POST /hello` puts the request body on `TEST.QUEUE` of `mq-nativeha` (mutual
-TLS, client certificate `ace-mq-client` of `values/mq.yaml`, so step 6 must be
-up to date) and returns it, with traces to Integration Monitoring. The chart
-generates what it needs:
-
-- `appconnect-bars`: an HTTP server for the BAR files of the chart
-  (`charts/appconnect/files/bars`);
-- `hello-mq-server-conf`: the `server.conf.yaml` override of the runtime
-  (OpenTelemetry endpoint read from the Monitoring status, MQ key repository);
-- the Job `appconnect-prepare` (pre-install / pre-upgrade hook, App Connect
-  server image), which writes the Secrets of the Configurations below:
-  - `e2em-vault-key`: the vault key, generated the first time, then reused;
-  - `e2em-vault`: the vault (`ibmint`) with the Integration Monitoring token;
-  - `ace-mq-client.kdb` / `ace-mq-client.sth`: the MQ key repository (`runmqakm`)
-    with the client certificate (label `aceclient`), the clients CA and the
-    servers CA.
-
-`helm upgrade` waits for that Job (pulling the App Connect image the first time
-can take a few minutes, hence `--timeout 15m`). Its Secrets are kept on
-`helm uninstall`.
-
-The operator appends its own Configurations to `spec.configurations` of each
-runtime (`<runtime>-ir-adminssl`, `<runtime>-mcp-ba-creds`): it then co-owns
-that list, and Helm's server-side apply refuses to change it without
-`--force-conflicts`. The chart keeps those entries, so forcing does not remove
-them.
-
-```bash
-helm upgrade --install appconnect charts/appconnect -n cp4i \
-  -f versions/cd.yaml -f values/global.yaml -f values/appconnect.yaml \
-  --timeout 15m --force-conflicts
-```
-
-Follow:
-
-```bash
-oc logs -f job/appconnect-gate-1 -n cp4i --pod-running-timeout=5m   # gate-<revision>
-```
-
-Check:
-
-```bash
-helm status appconnect -n cp4i                                      # STATUS: deployed
-oc get dashboard,switchserver,designerauthoring -n cp4i             # READY True (Designer: ~10 min)
-oc get designerauthoring ace-designer-ai -n cp4i -w                 # -w: one resource type only
-oc logs job/appconnect-prepare -n cp4i                              # ✓ vault key, vault, MQ key repository
-oc get configuration -n cp4i                                        # public-barauth, hello-mq-server-conf, e2em-vault…
-oc get integrationruntime hello-mq -n cp4i -w                       # Ready
-```
-
-The Dashboard and the Designer are listed in the Platform Navigator.
-
-Test `hello-mq` (a message on `TEST.QUEUE`, a trace in Integration Monitoring):
-
-```bash
-oc exec deploy/hello-mq-ir -n cp4i -c runtime -- \
-  curl -s -d 'hello from ACE' http://localhost:7800/hello          # echoes the body
-for i in 0 1 2; do oc exec mq-nativeha-ibm-mq-$i -n cp4i -- bash -c \
-  "echo 'DISPLAY QLOCAL(TEST.QUEUE) CURDEPTH' | runmqsc MQNATIVEHA" 2>/dev/null | grep CURDEPTH; done   # active instance
-```
-
-**Your own runtimes**
-
-`integrationRuntimes[]` in `values/appconnect.yaml`: `barURL` (with the
-`public-barauth` Configuration for servers without authentication),
-`configurations`, and optionally:
-
-- `monitoring.enabled: true`: traces to Integration Monitoring;
-- `mqClient.enabled: true`: the MQ key repository above, for MQEndpoint policies
-  with `useSSL` and `SSLCertificateLabel: aceclient`.
-
-**Rebuild the sample BAR**
-
-`samples/ace` holds the sources (application `HelloMQ`, policy project
-`MQNativeHA`). Build with `ibmint` in the App Connect server image (podman
-logged in to `cp.icr.io` with the entitlement key), then upgrade the release:
-
-```bash
-podman run --rm --platform linux/amd64 -e LICENSE=accept \
-  -v "$PWD/samples/ace:/src:ro" -v "$PWD/charts/appconnect/files/bars:/out" \
-  --entrypoint bash cp.icr.io/cp/appc/ace-server-prod:13.0.9.1-r1-20261102-113743 -c \
-  'cp -r /src /tmp/ws && ibmint package --input-path /tmp/ws --output-bar-file /out/hello-mq.bar --project HelloMQ --project MQNativeHA'
-```
+`POST` on the demo API goes through the Nano Gateway (client id checked
+against the subscription), App Connect (`hello-mq`) puts the body on
+`TEST.QUEUE` and returns it. The runtime `hello-mq` is not deployed by the
+charts: build and host its BAR (`samples/ace`, see
+[`charts/appconnect/README.md`](charts/appconnect/README.md#sample-flow)),
+then declare it in `values/appconnect.yaml`; Integration Monitoring shows the traces. `make
+info` prints the URL, the client id and the test command; the test is in
+[`charts/apiconnect/README.md`](charts/apiconnect/README.md#check).
 
 ### With Argo CD
 
 One Application per chart, with the same value files in `valueFiles`, plus the
-operand `version` and `license` values. Argo CD renders with the cluster's API
-versions, so it adds the instances on its own once the operator is installed.
-To create everything in a single sync instead, set `global.instances: always`:
-instances carry `SkipDryRunOnMissingResource=true` and later sync-waves than the
-Subscription and the gate.
+operand `version` and `license` values. The `cp4i-operators` Application comes
+first (e.g. an earlier sync-wave in an app of apps): its gate is a Sync hook,
+so it is Healthy only once the operators are installed. The product
+Applications then find their CRDs.
 
 ## Charts
 
 | Chart | Status |
 |---|---|
 | `cp4i-lib` | available |
-| `cp4i-cluster` | available |
+| `cp4i-operators` | available: CatalogSources, cert-manager, Subscriptions, Nano Gateway / Valkey operators |
 | `cp4i-platform` | available |
 | `monitoring` | available: Monitoring instance, traces token |
 | `appconnect` | available: Dashboard, Switch Server, Designer, Configurations, IntegrationRuntimes, traces to Integration Monitoring |
 | `mq` | available: QueueManagers (single instance / NativeHA), MQSC and INI ConfigMaps, TLS / mutual TLS certificates, traces to Integration Monitoring |
-| `eem`, `apiconnect` | planned |
+| `eem` | available: Event Manager (Platform Navigator users), Event Gateways, traces to Integration Monitoring |
+| `apiconnect` | available: Management, Analytics, Nano Gateway, webMethods Developer Portal, post-configuration (Ansible) |
+| `webmethods` | available: WebMethodsIntegration instance, WebMethodsIntegrationRuntimes (CD only) |

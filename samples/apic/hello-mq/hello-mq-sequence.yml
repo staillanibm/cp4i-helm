@@ -1,0 +1,18 @@
+kind: FreeFlowPolicySequence
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-sequence
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  main:
+    - $ref: hello-mq:hello-mq-extract-identity:1
+    - $ref: hello-mq:hello-mq-authenticate:1
+    - $ref: hello-mq:hello-mq-authorize:1
+    - $ref: hello-mq:hello-mq-invoke:1
+  monitoring:
+    $ref: hello-mq:hello-mq-telemetry:1

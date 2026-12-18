@@ -1,11 +1,10 @@
-{{- if .Values.gate.enabled }}
-{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
-{{- $reqs := concat (list (dict "type" "csv" "key" "integrationMonitoring" "resync" $own)) (.Values.gate.extraRequires | default list) }}
-{{- /* Once the instance exists: wait for its traces endpoint, which the queue
+{{- /* Gate: the traces endpoint of the Monitoring instance, which the queue
 managers read. Not condition=Ready: the operator sets it even while the
 instance is Blocked (e.g. a validation error). */}}
-{{- if and .Values.monitoring.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/Monitoring")) }}
+{{- if .Values.gate.enabled }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- if .Values.monitoring.enabled }}
 {{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "integration.ibm.com" "resource" "monitorings" "name" .Values.monitoring.name "for" "jsonpath={.status.endpoints[?(@.name==\"grpcs\")].name}=grpcs") }}
 {{- end }}
-{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
 {{- end }}

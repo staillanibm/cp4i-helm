@@ -73,25 +73,3 @@ in every pod with the service account token. */ -}}
 {{ include "cp4i-lib.labels" .root }}
 backup.appconnect.ibm.com/component: {{ .component }}
 {{- end -}}
-
-{{/* Annotations of the BAR server resources (see bar-server.yaml). */}}
-{{- define "appconnect.barServerAnnotations" -}}
-helm.sh/hook: pre-install,pre-upgrade
-helm.sh/hook-weight: "-10"
-helm.sh/hook-delete-policy: before-hook-creation
-argocd.argoproj.io/sync-wave: "2"
-{{- end -}}
-
-{{/* barURLs of the runtimes served by the BAR server of the chart, space separated. */}}
-{{- define "appconnect.barServerURLs" -}}
-{{- $prefix := printf "http://%s-bars." .Release.Name -}}
-{{- $urls := list -}}
-{{- if .Values.barServer.enabled -}}
-{{- range .Values.integrationRuntimes -}}
-{{- range (include "appconnect.ir" (dict "root" $ "ir" .) | fromYaml).barURL -}}
-{{- if hasPrefix $prefix . }}{{ $urls = append $urls . }}{{ end -}}
-{{- end -}}
-{{- end -}}
-{{- end -}}
-{{- $urls | uniq | join " " -}}
-{{- end -}}

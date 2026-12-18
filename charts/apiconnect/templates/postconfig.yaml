@@ -1,0 +1,300 @@
+{{- /*
+Post-configuration: the Ansible playbook of files/ansible registers the
+subsystems in Cloud Manager and sets up the demo provider org, catalogs and
+consumer orgs. A Job per revision (<release>-postconfig-<revision>): it
+waits for the subsystems, every step is idempotent.
+The Ansible image is built in the cluster (BuildConfig -> ImageStream), so
+nothing has to be built or pushed beforehand.
+*/ -}}
+{{- if .Values.postConfig.enabled }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $name := printf "%s-postconfig" .Release.Name | trunc 52 | trimSuffix "-" }}
+{{- $pc := .Values.postConfig }}
+{{- $image := printf "image-registry.openshift-image-registry.svc:5000/%s/%s:latest" $ns $name }}
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  # ansible-core, the Kubernetes client and the kubernetes.core collection,
+  # installed at build time: the Job never downloads anything.
+  source:
+    dockerfile: |
+      FROM {{ $pc.ansible.baseImage }}
+      USER root
+      RUN pip install --no-cache-dir {{ $pc.ansible.packages }} \
+          && ansible-galaxy collection install -p /opt/ansible/collections kubernetes.core \
+          && rm -rf /root/.cache/pip
+      USER 1001
+  strategy:
+    type: Docker
+    dockerStrategy: {}
+  output:
+    to:
+      kind: ImageStreamTag
+      name: {{ $name }}:latest
+  triggers:
+    - type: ConfigChange
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+# files/ansible flattened ("/" -> "__"): a ConfigMap has no directories; the
+# Job rebuilds the tree.
+data:
+  {{- range $path, $_ := .Files.Glob "files/ansible/**" }}
+  {{ $path | trimPrefix "files/ansible/" | replace "/" "__" }}: |
+    {{- $.Files.Get $path | nindent 4 }}
+  {{- end }}
+---
+# API Studio projects published by the playbook (files/apic/*.zip).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}-projects
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+binaryData:
+  {{- range $path, $_ := .Files.Glob "files/apic/*.zip" }}
+  {{ base $path }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+rules:
+  # Admin password, client certificates, state Secrets of the playbook
+  # (provider org and consumer org users).
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, create, update, patch]
+  - apiGroups: [route.openshift.io]
+    resources: [routes]
+    verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list]
+  # Server certificate of the Nano Gateway (apic_nano_gateway).
+  - apiGroups: [cert-manager.io]
+    resources: [certificates]
+    verbs: [get, list, create, patch]
+  - apiGroups: [management.apiconnect.ibm.com]
+    resources: [managementclusters]
+    verbs: [get, list]
+  - apiGroups: [analytics.apiconnect.ibm.com]
+    resources: [analyticsclusters]
+    verbs: [get, list]
+  - apiGroups: [nanogateway.apiconnect.ibm.com]
+    resources: [nanogatewayclusters]
+    verbs: [get, list]
+  - apiGroups: [devportal.apiconnect.ibm.com]
+    resources: [devportalclusters]
+    verbs: [get, list]
+  # Demo API (routing of its Runtime).
+  - apiGroups: [nano.datapower.ibm.com]
+    resources: [runtimes]
+    verbs: [get, list]
+  # Nano Gateway traces: exporter of its analytics collector.
+  - apiGroups: [integration.ibm.com]
+    resources: [monitorings]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [{{ printf "%s-collector-config" .Values.nanoGateway.name }}]
+    verbs: [get, patch]
+  - apiGroups: [apps]
+    resources: [deployments]
+    resourceNames: [{{ printf "%s-nanogw-analytics-collector" .Values.nanoGateway.name }}]
+    verbs: [patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ $name }}
+    namespace: {{ $ns }}
+{{- $subsystems := list }}
+{{- if .Values.management.enabled }}{{ $subsystems = append $subsystems (dict "apiVersion" "management.apiconnect.ibm.com/v1beta1" "kind" "ManagementCluster" "name" .Values.management.name) }}{{ end }}
+{{- if .Values.analytics.enabled }}{{ $subsystems = append $subsystems (dict "apiVersion" "analytics.apiconnect.ibm.com/v1beta1" "kind" "AnalyticsCluster" "name" .Values.analytics.name) }}{{ end }}
+{{- if .Values.nanoGateway.enabled }}{{ $subsystems = append $subsystems (dict "apiVersion" "nanogateway.apiconnect.ibm.com/v1beta1" "kind" "NanoGatewayCluster" "name" .Values.nanoGateway.name) }}{{ end }}
+{{- if .Values.devPortal.enabled }}{{ $subsystems = append $subsystems (dict "apiVersion" "devportal.apiconnect.ibm.com/v1beta1" "kind" "DevPortalCluster" "name" .Values.devPortal.name) }}{{ end }}
+{{- $m := $pc.mailServer }}
+{{- $vars := dict
+      "apic_namespace" $ns
+      "apic_subsystems" $subsystems
+      "apic_mgmt_instance" .Values.management.name
+      "apic_analytics_instance" .Values.analytics.name
+      "apic_analytics_enabled" .Values.analytics.enabled
+      "apic_nanogateway_instance" .Values.nanoGateway.name
+      "apic_nanogateway_enabled" .Values.nanoGateway.enabled
+      "apic_nanogateway_cert_issuer" (include "apiconnect.ingressIssuer" . | fromYaml).name
+      "apic_nanogateway_cert_issuer_kind" (include "apiconnect.ingressIssuer" . | fromYaml).kind
+      "apic_wmdevportal_instance" .Values.devPortal.name
+      "apic_wmdevportal_enabled" .Values.devPortal.enabled
+      "apic_porg_catalogs" $pc.catalogs
+      "apic_porg_catalog_tls_client_profiles" $pc.catalogTlsClientProfiles
+      "apic_porg_name" $pc.providerOrg.name
+      "apic_porg_title" $pc.providerOrg.title
+      "apic_porg_user_id" $pc.providerOrg.admin.username
+      "apic_porg_user_email" $pc.providerOrg.admin.email
+      "apic_porg_user_fname" $pc.providerOrg.admin.firstName
+      "apic_porg_user_lname" $pc.providerOrg.admin.lastName
+      "apic_mailserver_name" $m.name
+      "apic_mailserver_title" $m.title
+      "apic_mail_host" (include "apiconnect.mailHost" .)
+      "apic_mail_port" ($m.port | int)
+      "apic_mail_secure" $m.secure
+      "apic_mail_sender_name" $m.senderName
+      "apic_mail_sender_address" $m.senderAddress
+      "apic_mail_api_key_expires_in" ($m.apiKeyExpiresIn | int)
+      "apic_mail_api_key_multiple_uses" $m.apiKeyMultipleUses
+      "apic_nano_monitoring" (merge (dict "enabled" (and .Values.nanoGateway.enabled .Values.nanoGateway.monitoring.enabled)) (omit .Values.nanoGateway.monitoring "enabled"))
+      "apic_demo_api" (merge (dict "enabled" (and .Values.nanoGateway.enabled $pc.demoApi.enabled) "projectDir" "/projects") (omit $pc.demoApi "enabled")) }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $name }}-{{ .Release.Revision }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postconfig
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  backoffLimit: {{ $pc.backoffLimit }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: postconfig
+    spec:
+      restartPolicy: Never
+      # The image comes from the ImageStream of this namespace: the service
+      # account's own pull secret is enough (no imagePullSecrets here, they
+      # would replace it).
+      serviceAccountName: {{ $name }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Rebuilds the Ansible project tree from the flattened ConfigMap.
+        - name: unpack
+          image: {{ $image }}
+          imagePullPolicy: Always
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -e
+              for f in /configmap/*; do
+                rel=$(basename "$f" | sed 's#__#/#g')
+                mkdir -p "/ansible/$(dirname "$rel")"
+                cp "$f" "/ansible/$rel"
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: configmap
+              mountPath: /configmap
+            - name: ansible
+              mountPath: /ansible
+      containers:
+        - name: ansible
+          image: {{ $image }}
+          imagePullPolicy: Always
+          workingDir: /ansible
+          command: [ansible-playbook]
+          # Extra vars as one JSON object: -e key=value would split values
+          # with spaces.
+          args:
+            - site.yml
+            - -e
+            - {{ toJson $vars | quote }}
+            {{- with $pc.tags }}
+            - --tags
+            - {{ join "," . }}
+            {{- end }}
+          env:
+            - name: ANSIBLE_CONFIG
+              value: /ansible/ansible.cfg
+            - name: ANSIBLE_LOCAL_TEMP
+              value: /tmp/.ansible/tmp
+            - name: ANSIBLE_COLLECTIONS_PATH
+              value: /opt/ansible/collections
+            - name: HOME
+              value: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            {{- toYaml $pc.resources | nindent 12 }}
+          volumeMounts:
+            - name: ansible
+              mountPath: /ansible
+            - name: projects
+              mountPath: /projects
+      volumes:
+        - name: projects
+          configMap:
+            name: {{ $name }}-projects
+        - name: configmap
+          configMap:
+            name: {{ $name }}
+        - name: ansible
+          emptyDir: {}
+{{- end }}

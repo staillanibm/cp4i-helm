@@ -1,0 +1,53 @@
+{{- /*
+Namespaces of CP4I, each with the pull secret pullSecret.name.
+  CP4I namespace         the release namespace: created by
+                         helm --create-namespace, not here. Valkey operator,
+                         instances of the product charts.
+  datapower-nano-system  with nano.enabled: Nano Gateway operator.
+  ibm-common-services    with scope=cluster and commonServices subscribed:
+                         Foundational Services (Keycloak, IBM Postgres).
+The pull secrets (registry pullSecret.server, user pullSecret.username) only
+with pullSecret.password, passed on the command line; without it, nothing is
+created and the Secrets must already exist (e.g. Argo CD).
+Namespaces and pull secrets are kept on helm uninstall, and when an upgrade
+omits the password.
+*/ -}}
+{{- $created := list }}
+{{- if .Values.nano.enabled }}
+{{- $created = append $created (include "cp4i-operators.nanoNamespace" .) }}
+{{- end }}
+{{- if and (eq (include "cp4i-lib.scope" .) "cluster") (has "commonServices" .Values.subscribe) }}
+{{- $created = append $created "ibm-common-services" }}
+{{- end }}
+{{- range $n := $created }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $n }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    helm.sh/resource-policy: keep
+{{- end }}
+{{- $ps := .Values.pullSecret }}
+{{- if $ps.password }}
+{{- $auth := dict "auths" (dict $ps.server (dict "username" $ps.username "password" $ps.password "auth" (printf "%s:%s" $ps.username $ps.password | b64enc))) }}
+{{- range $n := prepend $created .Release.Namespace }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $ps.name }}
+  namespace: {{ $n }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    helm.sh/resource-policy: keep
+type: kubernetes.io/dockerconfigjson
+data:
+  .dockerconfigjson: {{ $auth | toJson | b64enc }}
+{{- end }}
+{{- end }}

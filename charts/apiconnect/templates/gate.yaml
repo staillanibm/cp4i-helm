@@ -1,0 +1,18 @@
+{{- /* Gate: each subsystem Running, then the post-config Job. */}}
+{{- if .Values.gate.enabled }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- range $s := list
+      (dict "on" .Values.management.enabled "group" "management.apiconnect.ibm.com" "resource" "managementclusters" "name" .Values.management.name)
+      (dict "on" .Values.analytics.enabled "group" "analytics.apiconnect.ibm.com" "resource" "analyticsclusters" "name" .Values.analytics.name)
+      (dict "on" .Values.devPortal.enabled "group" "devportal.apiconnect.ibm.com" "resource" "devportalclusters" "name" .Values.devPortal.name)
+      (dict "on" .Values.nanoGateway.enabled "group" "nanogateway.apiconnect.ibm.com" "resource" "nanogatewayclusters" "name" .Values.nanoGateway.name) }}
+{{- if $s.on }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" $s.group "resource" $s.resource "name" $s.name "for" "jsonpath={.status.phase}=Running") }}
+{{- end }}
+{{- end }}
+{{- if .Values.postConfig.enabled }}
+{{- $job := printf "%s-postconfig" .Release.Name | trunc 52 | trimSuffix "-" }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "batch" "resource" "jobs" "name" (printf "%s-%d" $job .Release.Revision) "for" "condition=Complete" "failWhen" "{.status.conditions[?(@.type==\"Failed\")].status}=True") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
+{{- end }}

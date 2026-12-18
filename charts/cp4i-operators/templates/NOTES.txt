@@ -1,0 +1,20 @@
+cp4i-operators {{ .Chart.Version }} installed (operators.scope={{ include "cp4i-lib.scope" . }}).
+{{ include "cp4i-lib.gateNotes" . }}
+
+CatalogSources in {{ include "cp4i-lib.catalogNamespace" . }}:
+{{- range $key := include "cp4i-operators.catalogKeys" . | fromJsonArray }}
+{{- $v := include "cp4i-lib.versionEntry" (list $ $key) | fromYaml }}
+  - {{ $v.catalog.name }} ({{ $key }} {{ $v.release }})
+{{- end }}
+
+Subscriptions in {{ include "cp4i-lib.operatorNamespace" . }}: {{ join ", " .Values.subscribe }}
+{{- if .Values.certManager.enabled }}
+
+cert-manager: {{ ternary (printf "installed by this release (%s, channel %s)" .Values.certManager.package .Values.certManager.channel) "already installed, left alone" (eq (include "cp4i-operators.certManagerManaged" .) "true") }}; operands in {{ .Values.certManager.namespace }}.
+{{- end }}
+{{- if .Values.nano.enabled }}
+
+Nano Gateway operator in {{ include "cp4i-operators.nanoNamespace" . }}{{ if .Values.nano.valkey.enabled }}, Valkey operator in {{ include "cp4i-lib.namespace" . }}{{ end }}.
+{{- end }}
+
+Once the gate ends with ✓, install the product charts (instances only).

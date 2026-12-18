@@ -1,0 +1,9 @@
+apiVersion: v2
+name: webmethods
+description: IBM webMethods Integration for Cloud Pak for Integration - WebMethodsIntegration instance (design, API, Universal Messaging, PostgreSQL, Valkey) and its WebMethodsIntegrationRuntimes.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

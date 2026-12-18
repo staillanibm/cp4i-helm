@@ -1,0 +1,22 @@
+{{- if .Values.devPortal.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $p := .Values.devPortal }}
+{{- $spec := include "apiconnect.common" (dict "root" . "kind" "DevPortalCluster" "example" "api-developer-portal") | fromYaml }}
+{{- $_ := set $spec "license" (merge (dict "metric" "PROCESSOR_VALUE_UNIT") $spec.license) }}
+{{- $_ = set $spec "profile" $p.profile }}
+{{- $_ = set $spec "microServiceSecurity" "certManager" }}
+{{- $_ = set $spec "certManagerIssuer" (dict "name" "selfsigning-issuer" "kind" "Issuer") }}
+{{- $_ = set $spec "devportalAdminEndpoint" (include "apiconnect.endpoint" (dict "root" . "name" "apic-devportal-admin") | fromYaml) }}
+{{- $_ = set $spec "devportalUIEndpoint" (include "apiconnect.endpoint" (dict "root" . "name" "apic-devportal") | fromYaml) }}
+{{- $_ = set $spec "isStandalone" false }}
+{{- if .Values.analytics.enabled }}
+{{- $_ = set $spec "analyticsRef" (dict "name" .Values.analytics.name "namespace" (include "cp4i-lib.namespace" .)) }}
+{{- end }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($p.extraSpec | default dict)) }}
+apiVersion: devportal.apiconnect.ibm.com/v1beta1
+kind: DevPortalCluster
+metadata:
+  {{- include "apiconnect.metadata" (dict "root" . "name" $p.name) | nindent 2 }}
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

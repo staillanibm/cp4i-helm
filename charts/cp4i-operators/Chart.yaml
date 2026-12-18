@@ -1,0 +1,9 @@
+apiVersion: v2
+name: cp4i-operators
+description: Operators of IBM Cloud Pak for Integration - CatalogSources, cert-manager, Subscriptions (cluster-wide or in the CP4I namespace) and the Nano Gateway / Valkey operators of API Connect.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

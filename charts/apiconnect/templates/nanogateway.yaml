@@ -1,0 +1,41 @@
+{{- if .Values.nanoGateway.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $n := .Values.nanoGateway }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $spec := include "apiconnect.common" (dict "root" . "kind" "NanoGatewayCluster" "example" "api-nano-gateway") | fromYaml }}
+{{- $_ := set $spec "license" (merge (dict "metric" "PROCESSOR_VALUE_UNIT") $spec.license) }}
+{{- $_ = set $spec "profile" $n.profile }}
+{{- $_ = set $spec "microServiceSecurity" "certManager" }}
+{{- $_ = set $spec "certManagerIssuer" (dict "name" "selfsigning-issuer" "kind" "Issuer") }}
+{{- $_ = set $spec "mgmtEndpoint" (include "apiconnect.endpoint" (dict "root" . "name" "apic-nano-mgmt") | fromYaml) }}
+{{- $_ = set $spec "gatewayDomain" (printf "nanogw-%s.%s" $ns (include "apiconnect.domain" .)) }}
+{{- /* Redis-compatible database: the Valkey of the chart, or an existing one. */}}
+{{- if $n.valkey.builtin }}
+{{- $_ = set $spec "redis" (dict
+      "hosts" (list (printf "%s.%s.svc.cluster.local" $n.valkey.name $ns))
+      "port" 6379
+      "mode" "standalone"
+      "credential" (dict "secretName" $n.valkey.credentialSecret)
+      "tls" (dict "secretName" $n.valkey.tlsSecret)) }}
+{{- else }}
+{{- $r := $n.redis }}
+{{- if empty $r.hosts }}
+{{- fail "nanoGateway.redis.hosts is required when nanoGateway.valkey.builtin is false." }}
+{{- end }}
+{{- $redis := dict
+      "hosts" $r.hosts
+      "port" ($r.port | int)
+      "mode" $r.mode }}
+{{- with $r.credentialSecret }}{{ $_ = set $redis "credential" (dict "secretName" .) }}{{ end }}
+{{- with $r.tlsSecret }}{{ $_ = set $redis "tls" (dict "secretName" .) }}{{ end }}
+{{- with $r.keyPrefix }}{{ $_ = set $redis "keyPrefix" . }}{{ end }}
+{{- $_ = set $spec "redis" $redis }}
+{{- end }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($n.extraSpec | default dict)) }}
+apiVersion: nanogateway.apiconnect.ibm.com/v1beta1
+kind: NanoGatewayCluster
+metadata:
+  {{- include "apiconnect.metadata" (dict "root" . "name" $n.name "wave" "4") | nindent 2 }}
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

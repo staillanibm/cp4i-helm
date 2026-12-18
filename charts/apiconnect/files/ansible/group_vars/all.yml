@@ -1,0 +1,49 @@
+# =============================================================================
+# Defaults of the API Connect post-configuration playbook. The post-config Job
+# of the chart passes every value below as extra-vars (instance names of its
+# CRs, provider org, catalogs, mail server).
+# =============================================================================
+
+apic_namespace: cp4i
+
+apic_mgmt_instance: management
+apic_analytics_instance: analytics
+apic_nanogateway_instance: ngw
+apic_wmdevportal_instance: devportal
+
+apic_realm: admin/default-idp-1
+apic_admin_user: admin
+# apic_admin_password: read from <apic_mgmt_instance>-admin-secret when undefined.
+
+# apic_mailserver_name / .title / apic_mail_host / .port: always passed by the
+# Job (postConfig.mailServer); apic_initial_config asserts they are set.
+
+# Provider org + its owner, created by role apic_porg_lur.
+apic_porg_name: demo-org
+apic_porg_title: "Demo Provider Org"
+apic_porg_user_id: ""
+apic_porg_user_email: ""
+apic_porg_user_fname: ""
+apic_porg_user_lname: ""
+
+# State of the provider org users (generated passwords), kept across runs.
+apic_state_secret_name: porg-lur-users-info
+
+# Owners of the consumer orgs created by role apic_consumer_orgs (one
+# generated password per owner, in JSON like porg-lur-users-info).
+apic_consumer_state_secret_name: consumer-org-users-info
+
+apic_validate_certs: false
+
+# Org-level TLS client profiles ("name" or "name:version") configured in every
+# catalog of apic_porg_catalogs.
+apic_porg_catalog_tls_client_profiles:
+  - tls-client-profile-default:1.0.0
+
+# Catalogs created by roles apic_porg_gateways / apic_porg_portal: one per
+# gateway service, connected to the portal service.
+apic_porg_catalogs:
+  - name: sandbox-nano
+    title: "Sandbox Nano Gateway"
+    gateway: nano-gateway-service
+    portal: wm-devportal-service

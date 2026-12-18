@@ -2,30 +2,19 @@
 # mq – IBM MQ queue managers.
 # Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
 #
-# One release holds the operator and its instances. The first
-# `helm upgrade --install` installs the operator (and waits for it), the next
-# one creates the instances: Helm cannot create a CR before its CRD exists.
+# Instances only: the operator comes from the cp4i-operators chart.
 # =============================================================================
 
-# Namespace of this chart's resources. Empty = global.namespace.
-namespace: ""
-
 global:
-  # Namespace of the CP4I instances (and of the operators with scope=namespace).
-  # Empty = the helm release namespace (-n).
-  namespace: ""
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
   operators:
     scope: namespace          # namespace | cluster -- same value for every chart
     clusterNamespace: openshift-operators
-    installPlanApproval: Automatic
-  catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
   storage:
     blockClass: ""            # RWO; empty = the cluster default StorageClass
     fileClass: ""             # RWX (CephFS, NFS…); no default
-  # auto: render the instances once their API exists | always: unconditionally
-  instances: auto
   # versions: {}              # from versions/<channel>.yaml
 
 # Defaults applied to every entry of queueManagers (entries override them).
@@ -35,7 +24,7 @@ queueManagerDefaults:
   version: ""
   license: ""
   almExample: quickstart-cp4i
-  # Pull secret for cp.icr.io (created by `make deploy` from ENTITLEMENT_KEY).
+  # Pull secret of the images (created by the cp4i-operators chart).
   imagePullSecrets:
     - ibm-entitlement-key
   use: NonProduction          # Production | NonProduction | Development
@@ -121,10 +110,10 @@ pki:
   #   pkcs12PasswordSecret: { name: client-keystore-password, key: password }
 
 gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
   enabled: true
   timeoutSeconds: 1500        # helm --timeout must be longer (30m)
   image: ""
-  readOperatorNamespace: true
   # Extra prerequisites, e.g.:
   # - type: resource
   #   apiGroup: integration.ibm.com

@@ -1,3 +1,0 @@
-{{- if include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") }}
-{{ include "cp4i-lib.subscription" (dict "root" . "key" "mq" "syncWave" "1") }}
-{{- end }}

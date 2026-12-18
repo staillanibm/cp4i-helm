@@ -1,4 +1,4 @@
-{{- if and .Values.dashboard.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Dashboard")) }}
+{{- if .Values.dashboard.enabled }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- $d := .Values.dashboard }}
 {{- $args := dict "root" . "kind" "Dashboard" "example" $d.almExample "value" $d.license }}
@@ -22,7 +22,6 @@ metadata:
     {{- include "appconnect.labels" (dict "root" . "component" "dashboard") | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
 {{- if $d.monitoringView }}

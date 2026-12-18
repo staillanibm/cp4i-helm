@@ -1,0 +1,54 @@
+{{- if include "cp4i-operators.certManagerManaged" . }}
+{{- $cm := .Values.certManager }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $cm.operatorNamespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    helm.sh/resource-policy: keep
+---
+# Created ahead of the operator, so the gate can be granted access to it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $cm.namespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    helm.sh/resource-policy: keep
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: {{ $cm.operatorNamespace }}
+  namespace: {{ $cm.operatorNamespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  upgradeStrategy: Default
+---
+apiVersion: operators.coreos.com/v1alpha1
+kind: Subscription
+metadata:
+  name: {{ $cm.package }}
+  namespace: {{ $cm.operatorNamespace }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  name: {{ $cm.package }}
+  source: {{ $cm.source }}
+  sourceNamespace: {{ include "cp4i-lib.catalogNamespace" . }}
+  {{- with $cm.channel }}
+  channel: {{ . }}
+  {{- end }}
+  installPlanApproval: {{ ((.Values.global).operators).installPlanApproval | default "Automatic" }}
+{{- end }}

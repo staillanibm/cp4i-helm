@@ -1,12 +1,10 @@
 {{/*
 =============================================================================
-Operator scope
-  global.operators.scope = namespace : one OperatorGroup per CP4I namespace
-                                       (cp4i-platform), each product chart owns
-                                       its own Subscription.
-  global.operators.scope = cluster   : operators live in openshift-operators
-                                       (global-operators OperatorGroup), all
-                                       Subscriptions are owned by cp4i-cluster.
+Operator scope (every Subscription belongs to the cp4i-operators chart)
+  global.operators.scope = namespace : operators in the CP4I namespace, with
+                                       its own OperatorGroup.
+  global.operators.scope = cluster   : operators in openshift-operators
+                                       (global-operators OperatorGroup).
 =============================================================================
 */}}
 
@@ -19,11 +17,11 @@ Operator scope
 {{- end -}}
 
 {{/*
-Namespace where the chart creates its resources (instances, gate):
-  namespace (chart values) > global.namespace (values/global.yaml) > helm -n
+Namespace where the chart creates its resources (instances, gate): the
+release namespace (helm -n), the CP4I namespace.
 */}}
 {{- define "cp4i-lib.namespace" -}}
-{{- .Values.namespace | default (.Values.global).namespace | default .Release.Namespace -}}
+{{- .Release.Namespace -}}
 {{- end -}}
 
 {{/*
@@ -42,17 +40,6 @@ Namespace holding the CatalogSources.
 */}}
 {{- define "cp4i-lib.catalogNamespace" -}}
 {{- (.Values.global).catalogNamespace | default "openshift-marketplace" -}}
-{{- end -}}
-
-{{/*
-"true" when the given layer owns the Subscriptions for the current scope:
-  scope=cluster   -> layer "cluster" (cp4i-cluster chart)
-  scope=namespace -> layer "product" (cp4i-platform and product charts)
-Usage: {{- if include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") }}
-*/}}
-{{- define "cp4i-lib.ownsSubscription" -}}
-{{- $scope := include "cp4i-lib.scope" .root -}}
-{{- if or (and (eq $scope "cluster") (eq .layer "cluster")) (and (eq $scope "namespace") (eq .layer "product")) -}}true{{- end -}}
 {{- end -}}
 
 {{/*

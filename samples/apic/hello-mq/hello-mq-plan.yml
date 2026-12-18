@@ -1,0 +1,12 @@
+kind: Plan
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-plan
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  description: Unlimited calls
+spec:
+  qos:
+    withQuota:
+      unlimited: {}

@@ -3,30 +3,19 @@
 # Configurations and IntegrationRuntimes.
 # Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
 #
-# One release holds the operator and its instances. The first
-# `helm upgrade --install` installs the operator (and waits for it), the next
-# one creates the instances: Helm cannot create a CR before its CRD exists.
+# Instances only: the operator comes from the cp4i-operators chart.
 # =============================================================================
 
-# Namespace of this chart's resources. Empty = global.namespace.
-namespace: ""
-
 global:
-  # Namespace of the CP4I instances (and of the operators with scope=namespace).
-  # Empty = the helm release namespace (-n).
-  namespace: ""
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
   operators:
     scope: namespace          # namespace | cluster -- same value for every chart
     clusterNamespace: openshift-operators
-    installPlanApproval: Automatic
-  catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
   storage:
     blockClass: ""            # RWO; empty = the cluster default StorageClass
     fileClass: ""             # RWX (CephFS, NFS…); no default
-  # auto: render the instances once their API exists | always: unconditionally
-  instances: auto
   # versions: {}              # from versions/<channel>.yaml
 
 # License use of every instance (spec.license.use).
@@ -169,19 +158,9 @@ prepare:
   imagePullSecrets: [ibm-entitlement-key]
   timeoutSeconds: 600
 
-# HTTP server for BAR files shipped with the chart (files/bars/*.bar), at
-# http://<release>-bars.<namespace>.svc:8080/<file>.bar (barURL of the
-# runtimes, with a barauth Configuration without credentials).
-barServer:
-  enabled: false
-  image: registry.access.redhat.com/ubi9/httpd-24:latest
-  resources:
-    requests: { cpu: 10m, memory: 32Mi }
-    limits: { cpu: 100m, memory: 128Mi }
-
 gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
   enabled: true
   timeoutSeconds: 1500
   image: ""
-  readOperatorNamespace: true
   extraRequires: []

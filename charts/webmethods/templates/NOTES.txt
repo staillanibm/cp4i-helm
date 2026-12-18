@@ -1,0 +1,12 @@
+webmethods {{ .Chart.Version }} – release {{ .Release.Name }}.
+{{ include "cp4i-lib.gateNotes" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- if .Values.integration.enabled }}
+
+webMethods Integration instance: {{ .Values.integration.name }}
+  oc get webmethodsintegration {{ .Values.integration.name }} -n {{ $ns }} -w
+{{- end }}
+{{- range .Values.runtimes }}
+Runtime: {{ .name }}
+  oc get webmethodsintegrationruntime {{ .name }} -n {{ $ns }}
+{{- end }}

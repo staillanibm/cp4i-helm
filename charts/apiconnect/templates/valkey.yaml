@@ -1,0 +1,40 @@
+{{- /*
+Valkey database of the Nano Gateway (nanoGateway.valkey.builtin): one
+standalone instance (Service <valkey.name>), TLS. Its operator comes from the
+cp4i-operators chart (nano.valkey.enabled).
+*/ -}}
+{{- if and .Values.nanoGateway.enabled .Values.nanoGateway.valkey.builtin }}
+{{- $n := .Values.nanoGateway }}
+{{ include "apiconnect.generatedSecret" (dict "root" . "name" $n.valkey.credentialSecret "data" (dict "username" "default" "password" "")) }}
+---
+apiVersion: valkey.datapower.ibm.com/v1beta2
+kind: Valkey
+metadata:
+  name: {{ $n.valkey.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  kubernetesConfig:
+    image: {{ $n.valkey.image }}
+    imagePullPolicy: IfNotPresent
+    {{- with .Values.imagePullSecrets }}
+    imagePullSecrets:
+      {{- range . }}
+      - name: {{ . }}
+      {{- end }}
+    {{- end }}
+    resources:
+      {{- toYaml $n.valkey.resources | nindent 6 }}
+    valkeySecret:
+      name: {{ $n.valkey.credentialSecret }}
+      key: password
+  TLS:
+    ca: ca.crt
+    cert: tls.crt
+    key: tls.key
+    secret:
+      secretName: {{ $n.valkey.tlsSecret }}
+{{- end }}

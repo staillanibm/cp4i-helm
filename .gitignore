@@ -3,3 +3,6 @@
 charts/*/charts/
 charts/*/Chart.lock
 values/*.local.yaml
+templatesbuild/
+FINDINGS.md
+keystores

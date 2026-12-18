@@ -2,40 +2,20 @@
 # cp4i-platform – installed once per CP4I namespace.
 # Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
 #
-# One release holds the operator and its instances. The first
-# `helm upgrade --install` installs the operator (and waits for it), the next
-# one creates the instances: Helm cannot create a CR before its CRD exists.
+# Instances only: the operator comes from the cp4i-operators chart.
 # =============================================================================
 
-# Namespace of this chart's resources. Empty = global.namespace.
-namespace: ""
-
 global:
-  # Namespace of the CP4I instances (and of the operators with scope=namespace).
-  # Empty = the helm release namespace (-n).
-  namespace: ""
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
   operators:
     scope: namespace          # namespace | cluster -- same value for every chart
     clusterNamespace: openshift-operators
-    installPlanApproval: Automatic
-  catalogNamespace: openshift-marketplace
   license:
     accept: false             # must be set to true explicitly
   storage:
     blockClass: ""            # RWO; empty = the cluster default StorageClass
     fileClass: ""             # RWX (CephFS, NFS…); no default
-  # auto: render the instances once their API exists | always: unconditionally
-  instances: auto
   # versions: {}              # from versions/<channel>.yaml
-
-# scope=namespace only: the single OperatorGroup of the namespace.
-operatorGroup:
-  create: true
-  name: cp4i-og
-
-# scope=namespace only: subscribe the Foundational services operator here.
-commonServices:
-  subscribe: true
 
 navigator:
   enabled: true
@@ -55,10 +35,7 @@ navigator:
   extraSpec: {}
 
 gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
   enabled: true
-  timeoutSeconds: 1500        # helm --timeout must be longer (30m)
+  timeoutSeconds: 3600        # 60 min: Foundational Services, Keycloak, Navigator
   image: ""
-  # scope=cluster: also read CSVs in the operator namespace (needs rights to
-  # create a Role there). Set false if copied CSVs are enabled and you are
-  # not allowed to.
-  readOperatorNamespace: true

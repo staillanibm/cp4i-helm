@@ -1,0 +1,20 @@
+{{- if .Values.integration.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $i := .Values.integration }}
+{{- $spec := include "webmethods.spec" (dict "root" . "kind" "WebMethodsIntegration" "example" $i.almExample "version" $i.version "license" $i.license "extraSpec" $i.extraSpec) | fromYaml }}
+{{- /* datastores.storageClass is required: every PVC of the instance. */}}
+{{- $ds := $spec.datastores | default dict }}
+{{- $_ := set $ds "storageClass" (include "cp4i-lib.storageClass" (dict "root" . "kind" "block" "value" ($i.storageClass | default $ds.storageClass))) }}
+{{- $_ = set $spec "datastores" $ds }}
+apiVersion: webmethods.ibm.com/v1beta1
+kind: WebMethodsIntegration
+metadata:
+  name: {{ $i.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

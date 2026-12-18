@@ -2,9 +2,6 @@
 # mq – see charts/mq/values.yaml for every setting (queueManagerDefaults, pki…).
 # =============================================================================
 
-# Namespace of this chart. Empty = global.namespace (values/global.yaml).
-namespace: ""
-
 queueManagers:
   # Native HA: three instances replicating each other, one active.
   # Clients authenticate with a certificate (mutual TLS) on TEST.SVRCONN; the

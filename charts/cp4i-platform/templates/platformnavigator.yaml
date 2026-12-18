@@ -1,4 +1,4 @@
-{{- if and .Values.navigator.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/PlatformNavigator")) }}
+{{- if .Values.navigator.enabled }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- $n := .Values.navigator }}
 {{- $args := dict "root" . "key" "navigator" "kind" "PlatformNavigator" "example" $n.almExample }}
@@ -16,7 +16,6 @@ metadata:
     {{- include "cp4i-lib.labels" . | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
 {{- end }}

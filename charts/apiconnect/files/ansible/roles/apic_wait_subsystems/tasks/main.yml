@@ -1,0 +1,19 @@
+---
+# Waits until every subsystem CR of apic_subsystems (apiVersion, kind, name)
+# is Running: the Job starts with the CRs, long before the subsystems are up.
+
+- name: "Wait for {{ item.kind }} {{ item.name }} to be Running"
+  kubernetes.core.k8s_info:
+    api_version: "{{ item.apiVersion }}"
+    kind: "{{ item.kind }}"
+    name: "{{ item.name }}"
+    namespace: "{{ apic_namespace }}"
+  register: _apic_subsystem
+  until: >-
+    _apic_subsystem.resources | length > 0 and
+    (_apic_subsystem.resources[0].status.phase | default('')) == 'Running'
+  retries: "{{ apic_wait_retries | default(180) }}"
+  delay: 20
+  loop: "{{ apic_subsystems | default([]) }}"
+  loop_control:
+    label: "{{ item.kind }}/{{ item.name }}"

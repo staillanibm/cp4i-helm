@@ -1,5 +1,16 @@
+{{- /* Gate: every instance Ready (status.phase). */}}
 {{- if .Values.gate.enabled }}
-{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
-{{- $reqs := concat (list (dict "type" "csv" "key" "appconnect" "resync" $own)) (.Values.gate.extraRequires | default list) }}
-{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- range $s := list
+      (dict "on" .Values.dashboard.enabled "resource" "dashboards" "name" .Values.dashboard.name)
+      (dict "on" .Values.switchServer.enabled "resource" "switchservers" "name" .Values.switchServer.name)
+      (dict "on" .Values.designer.enabled "resource" "designerauthorings" "name" .Values.designer.name) }}
+{{- if $s.on }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "appconnect.ibm.com" "resource" $s.resource "name" $s.name "for" "jsonpath={.status.phase}=Ready") }}
+{{- end }}
+{{- end }}
+{{- range .Values.integrationRuntimes }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "appconnect.ibm.com" "resource" "integrationruntimes" "name" .name "for" "jsonpath={.status.phase}=Ready") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
 {{- end }}

@@ -6,40 +6,21 @@ global:
   cp4iVersion: CD
   versions:
     commonServices:
-      release: "4.19.4"
+      release: "4.19.5"
       package: ibm-common-service-operator
       channel: ""
       catalog:
         name: opencloud-operators
-        displayName: ibm-cp-common-services-4.19.4
-        image: icr.io/cpopen/ibm-common-service-catalog@sha256:baa9101e387dc789c1954bb4462154f1abca0f20dda4c463964b938658feb261
+        displayName: ibm-cp-common-services-4.19.5
+        image: icr.io/cpopen/ibm-common-service-catalog@sha256:3138e6a0c9be1c8e83a5677332f70dcfbd5b87b0f4faa5b30c0a55f1737494de
     navigator:
-      release: "9.0.1"
+      release: "9.1.0"
       package: ibm-integration-platform-navigator
       channel: ""
       catalog:
         name: ibm-integration-platform-navigator-catalog
-        displayName: ibm-integration-platform-navigator-9.0.1
-        image: icr.io/cpopen/ibm-integration-platform-navigator-catalog@sha256:856bf637b5f7d212d3eabfca90b38f7a209d61d8a513b23d22435c96e15ec0ed
-    assetRepo:
-      release: "2.1.4"
-      package: ibm-integration-asset-repository
-      channel: ""
-      catalog:
-        name: ibm-integration-asset-repository-catalog
-        displayName: ibm-integration-asset-repository-2.1.4-linux-amd64
-        image: icr.io/cpopen/ibm-integration-asset-repository-catalog@sha256:4bf29db2774328a763772330431165936cb6a80ea0ce06e0fa8f91568618f23f
-        grpcPodConfig:
-          nodeSelector:
-            kubernetes.io/arch: amd64
-    datapower:
-      release: "1.18.8"
-      package: datapower-operator
-      channel: ""
-      catalog:
-        name: ibm-datapower-operator-catalog
-        displayName: ibm-datapower-operator-1.18.8
-        image: icr.io/cpopen/datapower-operator-catalog@sha256:330dc292408ece099d8bc9960cd820076bc71bced31a5381dd79293ec4dd9679
+        displayName: ibm-integration-platform-navigator-9.1.0
+        image: icr.io/cpopen/ibm-integration-platform-navigator-catalog@sha256:eda30ee1f72a3c863d07ac8b03858efcf12b4c88e10fe3e246fbe330d1e43e02
     apiconnect:
       release: "8.4.0"
       package: ibm-apiconnect
@@ -49,37 +30,48 @@ global:
         displayName: ibm-apiconnect-8.4.0
         image: icr.io/cpopen/ibm-apiconnect-catalog@sha256:3dc74554059b962bd89a230f98151af801885c7d873b28e18a78e189d842755e
     mq:
-      release: "4.1.0"
+      release: "4.1.1"
       package: ibm-mq
       channel: ""
       catalog:
         name: ibmmq-operator-catalogsource
-        displayName: ibm-mq-4.1.0
-        image: icr.io/cpopen/ibm-mq-operator-catalog@sha256:03cd2146ae543a672bd0c79bffdd0883efe2c7e886265323bd709ca635a351ab
+        displayName: ibm-mq-4.1.1
+        image: icr.io/cpopen/ibm-mq-operator-catalog@sha256:22c23531a265b923d4acc00e2f55a92137301c9e9086d5cbd85d85e64d3d1d01
     appconnect:
-      release: "13.7.0"
+      release: "13.7.1"
       package: ibm-appconnect
       channel: ""
       catalog:
         name: appconnect-operator-catalogsource
-        displayName: ibm-appconnect-13.7.0
-        image: icr.io/cpopen/appconnect-operator-catalog@sha256:1aa60bc04039b563dddc72fc75e82561725dfe66353e6147ab5d0d6de095b082
+        displayName: ibm-appconnect-13.7.1
+        image: icr.io/cpopen/appconnect-operator-catalog@sha256:b92be5f236e1c1a338721a22e1624635fa02a386094015ac702bbc471bba1363
     eem:
-      release: "11.9.1"
+      release: "11.10.0"
       package: ibm-eventendpointmanagement
       channel: ""
       catalog:
         name: ibm-eventendpointmanagement-catalog
-        displayName: ibm-eventendpointmanagement-11.9.1
-        image: icr.io/cpopen/ibm-eventendpointmanagement-operator-catalog@sha256:3e8cdcca83c2ab59f49947b0fc08620505454dc3fb4f638bbeb2fcd62246a761
+        displayName: ibm-eventendpointmanagement-11.10.0
+        image: icr.io/cpopen/ibm-eventendpointmanagement-operator-catalog@sha256:8f7f0a7cbadfda627fe479eaf6697461ca56225f849104ef6a40b34f81833846
     integrationMonitoring:
-      release: "1.0.2"
+      release: "1.0.3"
       package: ibm-integration-monitoring
       channel: ""
       catalog:
         name: ibm-integration-monitoring-catalog
-        displayName: ibm-integration-monitoring-1.0.2-linux-amd64
-        image: icr.io/cpopen/ibm-integration-monitoring-catalog@sha256:2c8d90acbf0d7ae4ef79980d0417e1a6a5b61c672fe6ddf94645a76972ff62fb
+        displayName: ibm-integration-monitoring-1.0.3-linux-amd64
+        image: icr.io/cpopen/ibm-integration-monitoring-catalog@sha256:49fbe2693047798e62d15e67d68876290dcf5f47f9931466e7979ade0afe77e4
+        grpcPodConfig:
+          nodeSelector:
+            kubernetes.io/arch: amd64
+    webmethods:
+      release: "1.0.0"
+      package: ibm-webmethods-integration
+      channel: ""
+      catalog:
+        name: ibm-webmethods-integration-catalog
+        displayName: ibm-webmethods-integration-1.0.0
+        image: icr.io/cpopen/ibm-webmethods-integration-catalog@sha256:76e017a035b31eac293a8ff22f91dc6c28ce52b82ea5a13693c298b448e960ef
         grpcPodConfig:
           nodeSelector:
             kubernetes.io/arch: amd64

@@ -1,0 +1,160 @@
+---
+# Publishes the demo API Studio project (apic_demo_api.project, a zip built
+# with `apic build`) to its catalog, then creates the test application in the
+# consumer org, subscribes it to the plan, and stores its client id and the
+# API URL in the Secret apic_demo_api.secretName. Idempotent: republish with
+# subscription migration, application and subscription created once.
+
+- name: "Read porg-lur-users-info state secret"
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    name: "{{ apic_state_secret_name }}"
+    namespace: "{{ apic_namespace }}"
+  register: _apic_state_secret
+
+- name: "Pick the owner of provider org {{ apic_porg_name }}"
+  ansible.builtin.set_fact:
+    _apic_demo_owner: >-
+      {{ (_apic_state_secret.resources[0].data['porg-lur-users-config.json'] | b64decode | from_json).users
+         | selectattr('porgName', 'contains', apic_porg_name) | first }}
+  no_log: true
+
+- name: "Log in as provider org user"
+  ansible.builtin.include_role:
+    name: apic_common
+    tasks_from: login.yml
+  vars:
+    login_instance: "{{ apic_mgmt_instance }}"
+    login_username: "{{ _apic_demo_owner.userId }}"
+    login_password: "{{ _apic_demo_owner.password }}"
+    login_realm: provider/default-idp-2
+  no_log: true
+
+- name: "Look up the provider org and the catalog"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/catalogs/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}"
+    method: GET
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers }}"
+  register: _apic_demo_catalog
+
+# curl, not the uri module: uri sends multipart files base64-encoded, which
+# API Connect does not decode ("Failed to process the zip file").
+- name: "Publish project {{ apic_demo_api.project }} to catalog {{ apic_demo_api.catalog }}"
+  ansible.builtin.shell: >-
+    curl --silent --show-error --insecure --max-time 300 --write-out '\n%{http_code}'
+    --header "Authorization: Bearer ${APIC_TOKEN}" --header 'Accept: application/json'
+    --form "project=@${PROJECT};type=application/zip" "${URL}"
+  environment:
+    APIC_TOKEN: "{{ apic_token }}"
+    PROJECT: "{{ apic_demo_api.projectDir }}/{{ apic_demo_api.project }}"
+    URL: >-
+      {{ apic_server_url }}/api/catalogs/{{ _apic_demo_catalog.json.org_url | basename }}/{{ _apic_demo_catalog.json.id
+      }}/publish-project?gateway_services={{ apic_demo_api.gatewayService }}&migrate_subscriptions=true
+  register: _apic_demo_published
+  changed_when: true
+  failed_when: _apic_demo_published.stdout_lines[-1] not in ['200', '201']
+
+- name: "Look up the published product"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/catalogs/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/products/{{ apic_demo_api.product }}/{{ apic_demo_api.version }}"
+    method: GET
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers }}"
+  register: _apic_demo_product
+
+- name: "Look up the test application"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/apps/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/{{ apic_demo_api.consumerOrg }}/{{ apic_demo_api.app }}"
+    method: GET
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers }}"
+    status_code: [200, 404]
+  register: _apic_demo_app
+
+- name: "Create the test application"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/consumer-orgs/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/{{ apic_demo_api.consumerOrg }}/apps"
+    method: POST
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers_json }}"
+    body_format: json
+    body:
+      name: "{{ apic_demo_api.app }}"
+      title: "{{ apic_demo_api.appTitle }}"
+    status_code: [201]
+  when: _apic_demo_app.status == 404
+
+- name: "List the subscriptions of the application"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/apps/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/{{ apic_demo_api.consumerOrg }}/{{ apic_demo_api.app }}/subscriptions"
+    method: GET
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers }}"
+  register: _apic_demo_subs
+
+- name: "Subscribe the application to plan {{ apic_demo_api.plan }}"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/apps/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/{{ apic_demo_api.consumerOrg }}/{{ apic_demo_api.app }}/subscriptions"
+    method: POST
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers_json }}"
+    body_format: json
+    body:
+      product_url: "{{ _apic_demo_product.json.url }}"
+      plan: "{{ apic_demo_api.plan }}"
+    status_code: [201]
+  when: >-
+    _apic_demo_subs.json.results | default([])
+    | selectattr('product_url', 'equalto', _apic_demo_product.json.url) | list | length == 0
+
+- name: "Read the client id of the application"
+  ansible.builtin.uri:
+    url: "{{ apic_server_url }}/api/apps/{{ apic_porg_name }}/{{ apic_demo_api.catalog }}/{{ apic_demo_api.consumerOrg }}/{{ apic_demo_api.app }}/credentials"
+    method: GET
+    validate_certs: "{{ apic_validate_certs }}"
+    headers: "{{ apic_auth_headers }}"
+  register: _apic_demo_creds
+  no_log: true
+
+# The Nano Gateway routes the product on <product>-<catalog>-<org>.<gateway
+# domain>, base path /<product version>: read it from the Runtime it created.
+- name: "Wait for the Runtime of product {{ apic_demo_api.product }}"
+  kubernetes.core.k8s_info:
+    api_version: nano.datapower.ibm.com/v1alpha1
+    kind: Runtime
+    namespace: "{{ apic_namespace }}"
+    label_selectors:
+      - "apic.ibm.com/product-name={{ apic_demo_api.product }}"
+  register: _apic_demo_runtime
+  # During a republish the new Runtime is first routed on /<version>-<product
+  # id>, then swapped to /<version>.
+  until: >-
+    _apic_demo_runtime.resources | length > 0 and
+    (_apic_demo_runtime.resources | map(attribute='spec.mode.apiRouter.routing.basePath')
+     | select('equalto', '/' ~ apic_demo_api.version) | list | length) > 0
+  retries: 60
+  delay: 10
+
+- name: "Store the client id and URL of the demo API"
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: "{{ apic_demo_api.secretName }}"
+        namespace: "{{ apic_namespace }}"
+      type: Opaque
+      stringData:
+        client_id: "{{ _apic_demo_creds.json.results[0].client_id }}"
+        url: >-
+          {% set r = (_apic_demo_runtime.resources | map(attribute='spec.mode.apiRouter.routing') | selectattr('basePath', 'equalto', '/' ~ apic_demo_api.version) | first) %}https://{{ r.subdomain }}.{{ r.domain }}{{ r.basePath }}{{ apic_demo_api.path }}
+  no_log: true
+
+- name: "Demo API"
+  ansible.builtin.debug:
+    msg: >-
+      {{ apic_demo_api.product }} published in {{ apic_demo_api.catalog }}, application
+      {{ apic_demo_api.app }} subscribed; client id and URL in Secret {{ apic_demo_api.secretName }}.

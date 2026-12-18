@@ -1,4 +1,4 @@
-{{- if and .Values.monitoring.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "integration.ibm.com/v1beta1/Monitoring")) }}
+{{- if .Values.monitoring.enabled }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- $m := .Values.monitoring }}
 {{- $args := dict "root" . "key" "integrationMonitoring" "kind" "Monitoring" "example" $m.almExample }}
@@ -21,7 +21,6 @@ metadata:
     {{- include "cp4i-lib.labels" . | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
 {{- end }}

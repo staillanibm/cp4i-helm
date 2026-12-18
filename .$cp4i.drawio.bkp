@@ -1,0 +1,457 @@
+<mxfile host="Electron" modified="2026-12-03T14:20:12.847Z" agent="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.6.4 Chrome/124.0.6367.207 Electron/30.0.6 Safari/537.36" etag="n7jjxwq3fjaGpgtuJOS5" version="24.6.4" type="device">
+  <diagram name="cp4i-operators" id="WLqypsSZqRvOexsDVa7C">
+    <mxGraphModel dx="5754" dy="1609" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="biptSECBfR6evmMU_MZc-191" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-1200" y="-80" width="240" height="970" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-156" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-2320" y="-80" width="240" height="800" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-154" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-2600" y="-80" width="240" height="580" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-151" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-2580" y="260" width="200" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-43" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-1180" y="690" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-2" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Namespace&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cert-manager-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2560" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-3" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Namespace&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cert-manager" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2560" y="140" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-4" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Namespace&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-common-services" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2280" y="40" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-10" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2440" y="100" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-12" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2440" y="200" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-13" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2160" y="100" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-36" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="30" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-37" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkeyclusters.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="110" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-38" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkeyreplications.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="190" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-39" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkeysentinels.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="270" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-40" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="350" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-41" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkeyclusters.valkey" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="430" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-46" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ClusterRole&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="510" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-48" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ServiceAccount&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="710" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-145" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;OperatorGroup&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cert-manager-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2560" y="280" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-146" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2440" y="340" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-147" value="ns = cert-manager-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-2580" y="240" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-148" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;openshift-cert-manager-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2560" y="380" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-149" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2440" y="440" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-152" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;cert-manager&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-2600" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-153" value="if&amp;nbsp;certManager.enabled&lt;br&gt;and cert-manager subscription does not already exist in OpenShift cluster" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-2600" y="-20" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-155" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(certmanager.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-2600" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-157" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;Namespaces&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-2320" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-158" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(namespaces.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-2320" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-160" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-1760" y="-80" width="240" height="880" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-161" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;IBMi subscriptions&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-1760" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-162" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(subscriptions.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1760" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-163" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-1740" y="60" width="200" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-164" value="ns = openshift-operators (global)&lt;br&gt;or cp4i (namespace)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-1740" y="30" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-116" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-common-service-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="80" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-117" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="140" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-119" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-integration-platform-navigator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="180" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-120" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="240" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-122" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-mq" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="280" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-123" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="340" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-125" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-integration-monitoring" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="380" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-126" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="440" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-128" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-appconnect" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="480" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-129" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="540" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-131" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-eem" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="580" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-132" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="640" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-134" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Subscription&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-apiconnect" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-1720" y="680" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-135" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1600" y="740" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-167" value="create a subscription for each clusterOperators.subscribe entry" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1760" y="-20" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-168" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-2040" y="-80" width="240" height="1080" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-169" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;Catalog Source&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-2040" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-170" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(catalogsources.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-2040" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-171" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-2020" y="60" width="200" height="920" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-172" value="ns = openshift-marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-2020" y="40" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-187" value="For each catalog referenced in&lt;br&gt;versions/&amp;lt;channel&amp;gt;.yaml" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-2040" y="-20" width="240" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-83" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-apiconnect-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="80" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-84" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="140" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-86" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;appconnect-operator-catalogsource" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="180" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-87" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="240" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-89" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-integration-asset-repository-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="280" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-90" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="340" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-92" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;opencloud-operators" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="380" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-93" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="440" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-95" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-datapower-operator-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="480" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-96" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="540" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-98" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-eem-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="580" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-99" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="640" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-101" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-integration-monitoring-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="680" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-102" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="740" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-104" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibmmq-operator-catalogsource" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="780" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-105" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="840" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-107" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CatalogSource&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-integration-platform-navigator-catalog" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2000" y="880" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-108" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-1880" y="940" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-190" value="if&amp;nbsp;nanoGateway.valkey.builtin" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1180" y="-20" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-192" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;Valkey&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-1200" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-193" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(valkey.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1200" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-194" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Namespace&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;datapower-nano-system" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2280" y="140" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-195" value="W0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2160" y="200" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-196" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="260" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-197" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Secret&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-entitlement-key" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2280" y="280" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-198" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2160" y="340" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-199" value="ns = cp4i" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="240" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-202" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="420" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-203" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Secret&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-entitlement-key" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2280" y="440" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-204" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2160" y="500" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-205" value="ns = ibm-common-services" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="400" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-206" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="580" width="200" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-207" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Secret&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;ibm-entitlement-key" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-2280" y="600" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-208" value="W1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#76608a;fontColor=#ffffff;strokeColor=#432D57;" vertex="1" parent="1">
+          <mxGeometry x="-2160" y="660" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-209" value="ns = datapower-nano-system" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-2300" y="560" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-210" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-1480" y="-80" width="240" height="1690" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-213" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;apis.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="30" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-214" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;apisets.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="110" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-215" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;assemblies.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="190" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-216" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;autoscaleconfigs.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="270" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-217" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;jwtproviders.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="350" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-218" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;managements.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="430" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-219" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;mcpprompts.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="510" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-220" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;mcpresources.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="590" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-221" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;mcptools.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="670" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-222" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;oauthproviders.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="750" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-223" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;runtimeconfigs.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="830" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-224" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;runtimes.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="910" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-225" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;tlsclientprofiles.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="990" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-226" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;tlsserverprofiles.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1070" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-227" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;CRD&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;userdefinedpolicies.nano" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1150" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-234" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ClusterRole&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;datapower-nano-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1230" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-236" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ClusterRoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;datapower-nano-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1310" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-238" value="if&amp;nbsp;apiconnectNano.enabled" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1460" y="-20" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-240" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;Nanogateway&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-1480" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-241" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(nanogateway.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-1480" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-244" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ClusterRoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="590" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-245" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Deployment&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;valkey-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1160" y="790" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-246" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-1460" y="1410" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-247" value="ns = datapower-nano-system" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-1460" y="1390" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-243" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ServiceAccount&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;datapower-nano-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1430" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-242" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Deployment&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;datapower-nano-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-1440" y="1510" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-248" value="ns = cp4i" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-1180" y="670" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-249" value="" style="rounded=0;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="-920" y="-80" width="240" height="1670" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-250" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="50" width="200" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-259" value="if&amp;nbsp;gate.enabled" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="-20" width="200" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-260" value="&lt;b style=&quot;font-size: 18px;&quot;&gt;Gate&lt;/b&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=18;" vertex="1" parent="1">
+          <mxGeometry x="-920" y="-80" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-261" value="&lt;i&gt;&lt;font color=&quot;#990000&quot;&gt;(gate.yaml)&lt;/font&gt;&lt;/i&gt;" style="text;html=1;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;" vertex="1" parent="1">
+          <mxGeometry x="-920" y="-60" width="240" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-264" value="ns = cp4i" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="30" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-77" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ServiceAccount&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cp4i-operators-gate" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="70" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-266" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ConfigMap&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cp4i-operators-gate" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="150" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-267" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="510" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-268" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ServiceAccount&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="530" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-270" value="ns = cert-manager" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="490" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-271" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="730" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-272" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;ServiceAccount&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="750" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-273" value="ns = cert-manager-operator" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="710" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-274" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Role&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cp4i-operators-gate" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="230" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-275" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="950" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-276" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Role&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="970" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-277" value="ns = datapower-nano-system" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="930" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-278" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="1170" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-279" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Role&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1190" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-280" value="ns = openshift-marketplace" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="1150" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-281" value="" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="1390" width="200" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-282" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Role&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1410" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-283" value="ns = openshift-operators" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#0050ef;fontColor=#ffffff;strokeColor=#001DBC;" vertex="1" parent="1">
+          <mxGeometry x="-900" y="1370" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-284" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="610" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-285" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="830" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-286" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cp4i-operators-gate" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="310" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-287" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1050" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-288" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1270" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-289" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;RoleBinding&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;cp4i-operators-gate&lt;/span&gt;" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;fontColor=#333333;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="1490" width="160" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="biptSECBfR6evmMU_MZc-290" value="&lt;font face=&quot;Courier New&quot;&gt;&amp;lt;Job&amp;gt;&lt;br&gt;&lt;/font&gt;&lt;br&gt;cp4i-operators-gate-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eeeeee;strokeColor=#36393d;" vertex="1" parent="1">
+          <mxGeometry x="-880" y="390" width="160" height="60" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

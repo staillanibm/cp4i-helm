@@ -1,0 +1,89 @@
+---
+# Traces of the Nano Gateway to Integration Monitoring. The runtimes of the
+# gateway send their traces to the analytics collector of the gateway
+# (<gateway>-nanogw-analytics-collector); as documented for the offload of
+# analytics data ("Offloading analytics data"), the collector gets one more
+# exporter and pipeline:
+#   - exporter otlp_grpc/e2em: grpcs endpoint of the Monitoring instance,
+#     header authorization (Bearer <token>), service CA of the token Secret;
+#   - pipeline traces/e2em next to traces/apic (API Connect analytics).
+# The token comes from the environment (E2EM_TOKEN) and the CA from a volume,
+# both from the token Secret; a change of the configuration restarts the
+# collector (hash annotation of the pod template).
+
+- name: "Read the OTLP endpoint of Monitoring {{ apic_nano_monitoring.instance }}"
+  kubernetes.core.k8s_info:
+    api_version: integration.ibm.com/v1beta1
+    kind: Monitoring
+    name: "{{ apic_nano_monitoring.instance }}"
+    namespace: "{{ apic_namespace }}"
+  register: _apic_mon
+
+- name: "Read the configuration of the analytics collector"
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: ConfigMap
+    name: "{{ apic_nanogateway_instance }}-collector-config"
+    namespace: "{{ apic_namespace }}"
+  register: _apic_col_cm
+
+- name: "Build the configuration with the Integration Monitoring exporter"
+  ansible.builtin.set_fact:
+    _apic_col_config_now: "{{ _apic_col_cm.resources[0].data['config.yaml'] | from_yaml }}"
+    _apic_col_config: >-
+      {{ _apic_col_cm.resources[0].data['config.yaml'] | from_yaml | combine({
+           'exporters': {'otlp_grpc/e2em': {
+             'endpoint': (_apic_mon.resources[0].status.endpoints | selectattr('name', 'equalto', 'grpcs')
+                          | map(attribute='uri') | first | regex_replace('^https?://', '')),
+             'headers': {'authorization': 'Bearer ${env:E2EM_TOKEN}'},
+             'tls': {'ca_file': '/opt/ibm/collector/crypto/e2em/service-ca.crt'}}},
+           'service': {'pipelines': {'traces/e2em': {
+             'receivers': ['otlp'], 'processors': ['batch/apic'], 'exporters': ['otlp_grpc/e2em']}}}
+         }, recursive=true) }}
+
+- name: "Add the Integration Monitoring exporter to the collector configuration"
+  kubernetes.core.k8s:
+    state: patched
+    api_version: v1
+    kind: ConfigMap
+    name: "{{ apic_nanogateway_instance }}-collector-config"
+    namespace: "{{ apic_namespace }}"
+    definition:
+      data:
+        config.yaml: "{{ _apic_col_config | to_nice_yaml(indent=2) }}"
+  when: _apic_col_config != _apic_col_config_now
+
+- name: "Give the token and the CA to the collector"
+  kubernetes.core.k8s:
+    state: patched
+    merge_type: strategic-merge
+    api_version: apps/v1
+    kind: Deployment
+    name: "{{ apic_nanogateway_instance }}-nanogw-analytics-collector"
+    namespace: "{{ apic_namespace }}"
+    definition:
+      spec:
+        template:
+          metadata:
+            annotations:
+              cp4i.ibm.com/e2em-config-hash: "{{ _apic_col_config | to_json | hash('sha256') }}"
+          spec:
+            containers:
+              - name: nanogw-analytics-collector
+                env:
+                  - name: E2EM_TOKEN
+                    valueFrom:
+                      secretKeyRef:
+                        name: "{{ apic_nano_monitoring.tokenSecret }}"
+                        key: token
+                volumeMounts:
+                  - name: e2em-ca
+                    mountPath: /opt/ibm/collector/crypto/e2em
+                    readOnly: true
+            volumes:
+              - name: e2em-ca
+                secret:
+                  secretName: "{{ apic_nano_monitoring.tokenSecret }}"
+                  items:
+                    - key: service-ca.crt
+                      path: service-ca.crt

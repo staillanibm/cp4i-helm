@@ -1,0 +1,29 @@
+{{- /*
+CA of the traces endpoint of the Monitoring instance (OpenShift service CA),
+in a Secret: spec.openTelemetry.tls.trustedCertificate of the gateways only
+reads Secrets. Copied from the ConfigMap openshift-service-ca.crt that
+OpenShift puts in every namespace; an upgrade picks up a rotated CA.
+*/ -}}
+{{- if include "eem.monitoringUsed" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- $ca := .Values.monitoringCA.certificate }}
+{{- if not $ca }}
+{{- $cm := lookup "v1" "ConfigMap" $ns "openshift-service-ca.crt" }}
+{{- $ca = dig "data" "service-ca.crt" "" (default dict $cm) }}
+{{- end }}
+{{- if not $ca }}
+{{- fail (printf "monitoring: no ConfigMap openshift-service-ca.crt in %s (rendering offline / in Argo CD?). Set monitoringCA.certificate." $ns) }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Values.monitoringCA.secretName }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+type: Opaque
+data:
+  {{ .Values.monitoringCA.key }}: {{ $ca | b64enc }}
+{{- end }}

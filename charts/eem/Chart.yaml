@@ -1,0 +1,9 @@
+apiVersion: v2
+name: eem
+description: IBM Event Endpoint Management for Cloud Pak for Integration - operator Subscription (scope=namespace), Event Manager and Event Gateways, traces to Integration Monitoring.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cp4i-lib
+    version: 0.1.0
+    repository: file://../cp4i-lib

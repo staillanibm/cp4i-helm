@@ -1,0 +1,15 @@
+kind: API
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-api
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  type: REST
+spec:
+  api-spec:
+    $path: ./hello-mq-spec.yml
+  policy-sequence:
+    - $ref: hello-mq:hello-mq-sequence:1
+  uriSchemes:
+    $ref: hello-mq:hello-mq-uri:1

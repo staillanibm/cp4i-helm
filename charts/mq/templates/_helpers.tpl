@@ -35,13 +35,13 @@ Usage: {{ $qm := include "mq.qm" (dict "root" . "qm" .) | fromYaml }}
 {{- end -}}
 
 {{/*
-"true" when the certificates are rendered: with the instances, and only if
-cert-manager is there.
+"true" when the certificates are rendered (TLS used). With a cluster, checks
+that cert-manager is there.
 */}}
 {{- define "mq.renderPki" -}}
-{{- if and (include "mq.tlsUsed" .) (include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager")) -}}
-{{- if not (include "cp4i-lib.renderInstances" (dict "root" . "api" "cert-manager.io/v1/Certificate")) -}}
-{{- fail "TLS is enabled but cert-manager is not installed: install cp4i-cluster with certManager.enabled=true first." -}}
+{{- if include "mq.tlsUsed" . -}}
+{{- if and (lookup "v1" "Namespace" "" "kube-system") (not (.Capabilities.APIVersions.Has "cert-manager.io/v1/Certificate")) -}}
+{{- fail "TLS is enabled but cert-manager is not installed: install cp4i-operators with certManager.enabled=true first." -}}
 {{- end -}}
 true
 {{- end -}}

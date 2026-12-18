@@ -1,0 +1,105 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: valkey-operator
+rules:
+  - apiGroups:
+      - valkey.datapower.ibm.com
+    resources:
+      - valkeys
+      - valkeyclusters
+      - valkeyreplications
+      - valkey
+      - valkeycluster
+      - valkeysentinel
+      - valkeysentinels
+      - valkeyreplication
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - nonResourceURLs:
+      - '*'
+    verbs:
+      - get
+  - apiGroups:
+      - "apiextensions.k8s.io"
+    resources:
+      - "customresourcedefinitions"
+    verbs:
+      - "get"
+      - "list"
+      - "watch"
+  - apiGroups:
+      - valkey.datapower.ibm.com
+    resources:
+      - valkey/status
+      - valkeycluster/status
+      - valkeyclusters/status
+      - valkeysentinel/status
+      - valkeysentinels/status
+      - valkeyreplication/status
+      - valkeyreplications/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+      - pods/exec
+      - pods
+      - services
+      - configmaps
+      - events
+      - persistentvolumeclaims
+      - namespace
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - statefulsets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - "coordination.k8s.io"
+    resources:
+      - leases
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - "policy"
+    resources:
+      - poddisruptionbudgets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch

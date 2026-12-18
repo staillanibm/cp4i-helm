@@ -4,7 +4,6 @@ One of: data (plain text, encoded by the chart), contents (base64, e.g. a zip
 for policyproject / generic) or secretName (a Secret with key "configuration",
 for credentials).
 */ -}}
-{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Configuration") }}
 {{- range $c := .Values.configurations }}
 {{- $spec := dict "type" (required "configurations[].type is required." $c.type) }}
 {{- with $c.description }}{{ $_ := set $spec "description" . }}{{ end }}
@@ -23,7 +22,6 @@ metadata:
     {{- include "cp4i-lib.labels" $ | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
 {{- end }}
@@ -41,7 +39,6 @@ metadata:
     {{- include "cp4i-lib.labels" $ | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   type: serverconf
   description: server.conf.yaml override of {{ $ir.name }} (generated)
@@ -73,10 +70,8 @@ metadata:
     {{- include "cp4i-lib.labels" $ | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "3"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   type: {{ $c.type }}
   description: {{ $c.description }}
   secretName: {{ $c.name }}
-{{- end }}
 {{- end }}

@@ -1,13 +1,5 @@
-appconnect {{ .Chart.Version }} – release {{ .Release.Name }}, operators.scope={{ include "cp4i-lib.scope" . }}.
-App Connect operator in {{ include "cp4i-lib.operatorNamespace" . }}.
+appconnect {{ .Chart.Version }} – release {{ .Release.Name }}.
 {{ include "cp4i-lib.gateNotes" . }}
-{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Dashboard") }}
-{{- $ns := include "cp4i-lib.namespace" . }}
 
 Instances:
-  oc get dashboard,switchserver,designerauthoring,integrationruntime -n {{ $ns }}
-{{- else }}
-
-The App Connect operator is being installed: once the log above ends with ✓,
-run the same `helm upgrade --install` command again to create the instances.
-{{- end }}
+  oc get dashboard,switchserver,designerauthoring,integrationruntime -n {{ include "cp4i-lib.namespace" . }}

@@ -1,0 +1,16 @@
+# =============================================================================
+# webmethods – see charts/webmethods/values.yaml for every setting.
+# =============================================================================
+
+integration:
+  name: wmint
+  almExample: wmint02-m
+
+runtimes:
+  - name: wmintruntime        # lowercase letters and digits only (operator webhook)
+    almExample: wmintr02m
+
+# Traces to the Integration Monitoring instance (monitoring chart, deployed
+# and Ready first, in the same namespace).
+monitoring:
+  enabled: true

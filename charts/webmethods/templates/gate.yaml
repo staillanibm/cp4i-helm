@@ -1,0 +1,11 @@
+{{- /* Gate: every instance with condition Ready. */}}
+{{- if .Values.gate.enabled }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- if .Values.integration.enabled }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "webmethods.ibm.com" "resource" "webmethodsintegrations" "name" .Values.integration.name "for" "condition=Ready") }}
+{{- end }}
+{{- range .Values.runtimes }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "webmethods.ibm.com" "resource" "webmethodsintegrationruntimes" "name" .name "for" "condition=Ready") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
+{{- end }}

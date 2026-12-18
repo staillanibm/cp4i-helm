@@ -1,0 +1,106 @@
+# =============================================================================
+# cp4i-operators – every operator of CP4I, installed by a cluster administrator
+# before the product charts (which only create instances).
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# global.operators.scope only changes where the Subscriptions go:
+#   cluster  : openshift-operators (OperatorGroup global-operators, already
+#              there); the Foundational Services go to ibm-common-services.
+#   namespace: the CP4I namespace (release namespace, -n), with its OperatorGroup;
+#              the Foundational Services go to that namespace too.
+# The release and its gate live in the CP4I namespace (-n).
+# =============================================================================
+
+# Pull secret of the images: the chart creates it in the CP4I namespace and in
+# the other namespaces it creates (datapower-nano-system, ibm-common-services).
+# The credentials never go in a values file: pass them on the command line
+# (from CR_URL / CR_USERNAME / CR_PASSWORD of .env):
+#   --set-string pullSecret.server="$CR_URL" \
+#   --set-string pullSecret.username="$CR_USERNAME" \
+#   --set-string pullSecret.password="$CR_PASSWORD"
+# Empty password = no Secret created: they must already exist (e.g. Argo CD).
+# Helm keeps them with the release values (helm get values).
+pullSecret:
+  name: ibm-entitlement-key   # referenced by every chart (imagePullSecrets)
+  server: cp.icr.io           # IBM Entitled Registry, or the registry that holds the images
+  username: cp                # cp for the IBM Entitled Registry
+  password: ""                # IBM entitlement key, or the password of that registry
+
+global:
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+    installPlanApproval: Automatic
+  catalogNamespace: openshift-marketplace
+  # versions: {}              # from versions/<channel>.yaml
+
+# One CatalogSource per product of global.versions (versions/<channel>.yaml).
+catalogs:
+  # Catalog polling interval (empty = never poll, recommended with digests).
+  updateInterval: ""
+
+# Keys of global.versions to subscribe.
+subscribe:
+  - commonServices
+  - navigator
+  - integrationMonitoring
+  - mq
+  # - appconnect
+  # - eem
+  # - apiconnect
+  # - webmethods          # CD only (versions/cd.yaml)
+
+# Subscription spec.config per key of subscribe, applied by OLM to the operator
+# Deployment (resources, env, nodeSelector, tolerations…), e.g.
+#   eem:
+#     resources:
+#       limits: { memory: 2Gi }
+subscriptionConfig: {}
+
+# scope=namespace: the single OperatorGroup of the CP4I namespace.
+operatorGroup:
+  name: cp4i-og
+
+# cert-manager Operator for Red Hat OpenShift: issues the TLS certificates of the
+# CP4I instances (e.g. MQ queue managers). Cluster-wide, whatever the scope.
+# Left alone when it is already installed (Subscription not created by Helm).
+certManager:
+  enabled: true
+  package: openshift-cert-manager-operator
+  channel: stable-v1
+  source: redhat-operators
+  operatorNamespace: cert-manager-operator
+  # Namespace of the cert-manager operands (fixed by the operator); it also
+  # holds the CA secrets of the ClusterIssuers.
+  namespace: cert-manager
+
+# Operators of the API Connect Nano Gateway, not delivered by OLM (API Connect
+# release files ibm-nanogw*.yaml, valkey*.yaml): CRDs, ClusterRoles and the
+# operators themselves. Needs the Gateway API (OpenShift 4.19 and later).
+# Nano Gateway in datapower-nano-system, Valkey in the CP4I namespace (that of
+# the gateway), as in the API Connect docs. Pull secrets: see pullSecret.
+nano:
+  enabled: false
+  image: cp.icr.io/cp/datapower/datapower-nano-operator:1.1.0@sha256:459122400678880664da79c4fc3136d3d671a17e534f6c1380e27ce35a2ab2d4   # API Connect 12.1.1.4 (ibm-nanogw.yaml)
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: "1", memory: 1Gi }
+  # Valkey operator, for the Valkey database of the gateway
+  # (nanoGateway.valkey.builtin of the apiconnect chart).
+  valkey:
+    enabled: true
+    image: cp.icr.io/cp/datapower/valkey-operator:1.0.0@sha256:a2c97f301189aabc8a1dbaff2357d794af747305fea8e5d36e62ee4c9d8f058b
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 500Mi }
+  imagePullSecrets: [ibm-entitlement-key]
+
+gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
+  enabled: true
+  timeoutSeconds: 1800
+  # Image providing `oc` (default: the OpenShift cli ImageStream).
+  image: ""
+  # Restart the Platform Navigator of the CP4I namespace if it started before
+  # an operator was installed: it would not list that operator's instances.
+  refreshNavigator: true

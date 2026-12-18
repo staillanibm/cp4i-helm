@@ -1,5 +1,5 @@
 apiVersion: v2
 name: cp4i-lib
-description: Shared helpers for the cp4i-helm charts (operator scope, Subscriptions, instance rendering, operand versions/licenses, gates).
+description: Shared helpers for the cp4i-helm charts (operator scope, Subscriptions, operand versions/licenses, gates).
 type: library
 version: 0.1.0

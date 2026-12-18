@@ -1,0 +1,15 @@
+apiconnect {{ .Chart.Version }} – release {{ .Release.Name }}.
+{{ include "cp4i-lib.gateNotes" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+
+Subsystems:
+  oc get managementcluster,analyticscluster,nanogatewaycluster,devportalcluster -n {{ $ns }}
+{{- if .Values.postConfig.enabled }}
+Post-configuration (registration in Cloud Manager, provider org, catalogs):
+  oc logs -f job/{{ printf "%s-postconfig" .Release.Name | trunc 52 | trimSuffix "-" }}-{{ .Release.Revision }} -n {{ $ns }} --pod-running-timeout=60m
+{{- end }}
+Cloud Manager:  https://{{ include "apiconnect.host" (dict "root" . "name" "apic-admin") }}  (admin, Secret {{ .Values.management.name }}-admin-secret)
+API Manager:    https://{{ include "apiconnect.host" (dict "root" . "name" "apic-manager") }}
+{{- if .Values.devPortal.enabled }}
+Developer Portal: https://{{ include "apiconnect.host" (dict "root" . "name" "apic-devportal") }}
+{{- end }}

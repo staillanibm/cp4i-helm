@@ -2,10 +2,6 @@
 # monitoring – see charts/monitoring/values.yaml for every setting.
 # =============================================================================
 
-# Namespace of this chart. Empty = global.namespace (values/global.yaml).
-# The queue managers that send traces must be in the same namespace (token Secret).
-namespace: ""
-
 monitoring:
   name: e2e-monitoring
   almExample: e2em-02-medium

@@ -2,9 +2,6 @@
 # cp4i-platform – see charts/cp4i-platform/values.yaml for every setting.
 # =============================================================================
 
-# Namespace of this chart. Empty = global.namespace (values/global.yaml).
-namespace: ""
-
 navigator:
   enabled: true
   name: cp4i-navigator

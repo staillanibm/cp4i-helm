@@ -1,4 +1,3 @@
-{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/IntegrationRuntime") }}
 {{- range $entry := .Values.integrationRuntimes }}
 {{- include "cp4i-lib.requireLicenseAccept" $ }}
 {{- $ir := include "appconnect.ir" (dict "root" $ "ir" $entry) | fromYaml }}
@@ -39,22 +38,6 @@ adds them back.
       "replicas" ($ir.replicas | int)
       "template" (dict "spec" (dict "containers" (list (dict "name" "runtime" "resources" $ir.resources)))) }}
 {{- with $ir.barURL }}{{ $_ := set $spec "barURL" . }}{{ end }}
-{{- /*
-BAR files of the chart's BAR server: same URL when a BAR changes, so a
-checksum on the pod restarts the runtime, which downloads them again.
-*/}}
-{{- if $.Values.barServer.enabled }}
-{{- $prefix := printf "http://%s-bars." $.Release.Name }}
-{{- $sums := list }}
-{{- range ($ir.barURL | default list) }}
-{{- if hasPrefix $prefix . }}
-{{- $sums = append $sums ($.Files.Get (printf "files/bars/%s" (base .)) | sha256sum) }}
-{{- end }}
-{{- end }}
-{{- with $sums }}
-{{- $_ := set $spec.template.spec "metadata" (dict "annotations" (dict "checksum/bars" (join "," . | sha256sum | trunc 16))) }}
-{{- end }}
-{{- end }}
 {{- with $configs }}{{ $_ := set $spec "configurations" (uniq .) }}{{ end }}
 {{- $spec = mergeOverwrite $spec (deepCopy ($ir.extraSpec | default dict)) }}
 ---
@@ -67,8 +50,6 @@ metadata:
     {{- include "appconnect.labels" (dict "root" $ "component" "integrationruntime") | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
-{{- end }}
 {{- end }}

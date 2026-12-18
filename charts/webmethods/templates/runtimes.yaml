@@ -1,0 +1,20 @@
+{{- range $entry := .Values.runtimes }}
+{{- include "cp4i-lib.requireLicenseAccept" $ }}
+{{- $r := mergeOverwrite (deepCopy $.Values.runtimeDefaults) (deepCopy $entry) }}
+{{- if not (regexMatch "^[a-z][a-z0-9]*$" ($r.name | default "")) }}
+{{- fail (printf "runtimes[].name %q: lowercase letters and digits only, starting with a letter (no hyphen: refused by the operator)." ($r.name | default "")) }}
+{{- end }}
+{{- $spec := include "webmethods.spec" (dict "root" $ "kind" "WebMethodsIntegrationRuntime" "example" $r.almExample "version" $r.version "license" $r.license "extraSpec" $r.extraSpec) | fromYaml }}
+---
+apiVersion: webmethods.ibm.com/v1beta1
+kind: WebMethodsIntegrationRuntime
+metadata:
+  name: {{ required "runtimes[].name is required" $r.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

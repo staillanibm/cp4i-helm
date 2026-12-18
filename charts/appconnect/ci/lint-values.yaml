@@ -1,6 +1,5 @@
 # Offline rendering / linting only: no lookup is possible without a cluster.
 global:
-  instances: always          # no cluster: render the instances anyway
   license:
     accept: true
   storage:
@@ -27,7 +26,5 @@ integrationRuntimes:
       enabled: true
     mqClient:
       enabled: true
-barServer:
-  enabled: true
 prepare:
   image: cp.icr.io/cp/appc/ace-server-prod:lint

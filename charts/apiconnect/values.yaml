@@ -1,0 +1,181 @@
+# =============================================================================
+# apiconnect – IBM API Connect: Management (API Manager, Cloud Manager),
+# Analytics, Nano Gateway and webMethods Developer Portal, one CR per
+# subsystem, then their registration in Cloud Manager (Ansible Job).
+# Pass a versions matrix too: -f versions/cd.yaml (or versions/sc2.yaml).
+#
+# Instances only: the operator comes from the cp4i-operators chart.
+#
+# Nano Gateway: its operators (Nano Gateway, Valkey) come from the
+# cp4i-operators chart too (nano.enabled).
+# =============================================================================
+
+global:
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+  license:
+    accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+    fileClass: ""             # RWX (CephFS, NFS…); no default
+  # versions: {}              # from versions/<channel>.yaml
+
+# License use of every subsystem (API Connect values: nonproduction | production).
+use: nonproduction
+
+# Version / license: empty = read from the installed operator (alm-examples).
+# Mandatory when rendering offline or with Argo CD.
+version: ""
+license: ""
+
+# Apps domain of the cluster, for the endpoints of the subsystems
+# (<name>-<namespace>.<domain>). Empty = read from the cluster Ingress config.
+# Mandatory when rendering offline or with Argo CD.
+domain: ""
+
+imagePullSecrets: [ibm-entitlement-key]
+
+# Profiles: the smallest ones (one replica). See the API Connect docs for the
+# others (n3x… = three replicas).
+management:
+  enabled: true
+  name: management
+  profile: n1xc2.m16
+  storageClass: ""            # block; empty = global.storage.blockClass, then the cluster default
+  # Cloud Manager admin password (Secret <name>-admin-secret, key password):
+  # generated the first time, then reused.
+  extraSpec: {}
+
+analytics:
+  enabled: true
+  name: analytics
+  profile: n1xc2.m16
+  storageClass: ""
+  volumeSize: 50Gi
+  extraSpec: {}
+
+nanoGateway:
+  enabled: true
+  name: ngw
+  profile: n1xc2.m4
+  # Redis 7+ compatible database of the gateway. builtin: Valkey deployed by
+  # the chart (one standalone instance, TLS; its operator: cp4i-operators,
+  # nano.valkey.enabled; for simple use cases); false: an existing Redis, set
+  # in redis below.
+  valkey:
+    builtin: true
+    name: valkey
+    image: cp.icr.io/cp/datapower/valkey:8.1.4@sha256:228954da8acaa22736279c477c4e5780284e306431eb2bf7bbb61710cfc5ec47
+    resources:
+      requests: { cpu: 100m, memory: 128Mi }
+      limits: { cpu: 500m, memory: 512Mi }
+    credentialSecret: valkey-secret     # generated the first time, then reused
+    tlsSecret: valkey-tls
+  # Existing Redis-compatible database (valkey.builtin: false).
+  redis:
+    hosts: []                 # e.g. [redis.redis.svc.cluster.local]
+    port: 6379
+    mode: standalone          # standalone | cluster
+    credentialSecret: ""      # Secret with username / password; empty = no auth
+    tlsSecret: ""             # Secret with ca.crt (tls.crt / tls.key for mTLS); empty = no TLS
+    keyPrefix: ""
+  # Traces of the gateway to the Integration Monitoring instance (monitoring
+  # chart, same namespace): the post-configuration adds an OTLP exporter to
+  # the analytics collector of the gateway (offload of analytics data).
+  monitoring:
+    enabled: true
+    instance: e2e-monitoring
+    tokenSecret: e2em           # service-account-token Secret (monitoring chart)
+  extraSpec: {}
+
+devPortal:
+  enabled: true
+  name: devportal
+  profile: n1xc2.m4
+  extraSpec: {}
+
+# Registration of the subsystems in Cloud Manager and demo setup, by the
+# Ansible playbook of files/ansible, in a Job run at each install / upgrade
+# (every step is idempotent): mail server, provider org and its owner,
+# Analytics / Nano Gateway / Developer Portal topology, catalogs with their
+# gateway and portal, a consumer org per catalog.
+# The Ansible image is built in the cluster (BuildConfig, ImageStream
+# <release>-postconfig) from ansible.baseImage.
+postConfig:
+  enabled: true
+  ansible:
+    baseImage: registry.access.redhat.com/ubi9/python-312:latest
+    packages: "ansible-core==2.17.* kubernetes==31.* jmespath==1.*"
+  backoffLimit: 2
+  tags: []                    # empty = the whole playbook
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+  # Provider org, and its owner created in the api-manager-lur registry
+  # (generated password in the Secret porg-lur-users-info).
+  providerOrg:
+    name: demo-org
+    title: Demo Provider Org
+    admin:
+      username: demo-owner
+      email: demo-owner@cp4i.local
+      firstName: Demo
+      lastName: Owner
+  # One catalog per gateway service, connected to the portal; optional
+  # consumerOrg (name, title, owner: username, email, firstName, lastName).
+  catalogTlsClientProfiles:
+    - tls-client-profile-default:1.0.0
+  catalogs:
+    - name: sandbox-nano
+      title: Sandbox Nano Gateway
+      gateway: nano-gateway-service
+      portal: wm-devportal-service
+      consumerOrg:
+        name: sandbox-nano-org
+        title: Sandbox Nano Consumer Org
+        owner:
+          username: nano-consumer
+          email: nano-consumer@cp4i.local
+          firstName: Nano
+          lastName: Consumer
+  # Demo API (files/apic/hello-mq.zip, sources in samples/apic/hello-mq): POST
+  # <url> puts the body on TEST.QUEUE through the App Connect runtime hello-mq.
+  # Published to the catalog on the Nano Gateway, with a test application of
+  # the consumer org subscribed to its plan; client id and URL in secretName.
+  demoApi:
+    enabled: true
+    project: hello-mq.zip
+    gatewayService: nano-gateway-service
+    catalog: sandbox-nano
+    product: hello-mq
+    version: "1"
+    plan: hello-mq-plan
+    path: /hello-mq             # path of the API under the product base path
+    consumerOrg: sandbox-nano-org
+    app: hello-mq-app
+    appTitle: Hello MQ test app
+    secretName: hello-mq-api
+  # Mail server of Cloud Manager (invitations, password resets). builtin:
+  # a MailPit instance of the chart (SMTP without auth, web UI to read the
+  # mails); otherwise set host / port.
+  mailServer:
+    builtin: true
+    image: docker.io/axllent/mailpit:latest
+    name: mailpit
+    title: MailPit
+    host: ""                  # builtin: <release>-mailpit.<namespace>.svc
+    port: 1025
+    secure: false
+    senderName: APIC Administrator
+    senderAddress: admin@cp4i.local
+    apiKeyExpiresIn: 300
+    apiKeyMultipleUses: true
+
+gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
+  enabled: true
+  timeoutSeconds: 4200        # 70 min: subsystems, then the post-config Job
+  image: ""
+  extraRequires: []

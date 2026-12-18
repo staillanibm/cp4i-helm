@@ -1,4 +1,3 @@
-{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
 {{- range $entry := .Values.queueManagers }}
 {{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
 {{- if $qm.mqsc }}
@@ -30,6 +29,5 @@ metadata:
 data:
   config.ini: |
     {{- $qm.ini | nindent 4 }}
-{{- end }}
 {{- end }}
 {{- end }}

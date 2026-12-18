@@ -15,25 +15,6 @@ app.kubernetes.io/part-of: cp4i
 {{- end -}}
 
 {{/*
-"true" when the instances (CRs) of a chart must be rendered.
-A release holds both the operator Subscription and the CRs, but Helm rejects a
-kind whose CRD does not exist yet. So with global.instances=auto (default) the
-CRs are rendered only once the cluster serves their API: the first
-`helm upgrade --install` installs the operator, the next one adds the CRs
-(Argo CD converges on its own, it renders with the cluster's API versions).
-global.instances=always renders them unconditionally (offline rendering, or
-Argo CD with SkipDryRunOnMissingResource).
-Usage: {{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
-*/}}
-{{- define "cp4i-lib.renderInstances" -}}
-{{- $mode := (.root.Values.global).instances | default "auto" -}}
-{{- if not (has $mode (list "auto" "always")) -}}
-{{- fail (printf "global.instances must be 'auto' or 'always' (got '%s')." $mode) -}}
-{{- end -}}
-{{- if or (eq $mode "always") (.root.Capabilities.APIVersions.Has .api) -}}true{{- end -}}
-{{- end -}}
-
-{{/*
 Fail unless the IBM license has been accepted explicitly.
 */}}
 {{- define "cp4i-lib.requireLicenseAccept" -}}

@@ -1,11 +1,10 @@
 # =============================================================================
 # Settings shared by every chart. Passed to each one with -f values/global.yaml
 # (after the versions matrix, before values/<chart>.yaml).
+# The CP4I namespace is the release namespace of every chart: helm -n
+# "$CP4I_NAMESPACE" (.env).
 # =============================================================================
 global:
-  # Namespace of the CP4I instances (and of the operators with scope=namespace).
-  # A chart can override it with namespace: in values/<chart>.yaml.
-  namespace: cp4i
   operators:
     # namespace: operators installed in the CP4I namespace
     # cluster  : operators installed cluster-wide (openshift-operators)

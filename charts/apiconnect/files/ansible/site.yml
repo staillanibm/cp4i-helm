@@ -1,0 +1,102 @@
+---
+# API Connect post-configuration, run by the post-config Job of the chart
+# after the subsystems are Running. Every role is idempotent: the Job runs it
+# again at each helm upgrade.
+#
+# Run a single step: --tags nano_gateway (postConfig.tags)
+# Tags: wait, initial_config, porg_lur, analytics, nano_gateway, wm_devportal,
+#       porg_gateways, porg_portal, consumer_orgs, nano_telemetry, demo_api,
+#       config_info
+
+- name: API Connect post-configuration
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: "Wait for the subsystems"
+      ansible.builtin.include_role:
+        apply:
+          tags: [wait]
+        name: apic_wait_subsystems
+      tags: [wait]
+
+    - name: "Initial config (mail server, user registry)"
+      ansible.builtin.include_role:
+        apply:
+          tags: [initial_config]
+        name: apic_initial_config
+      tags: [initial_config]
+
+    - name: "Provider org + LUR user"
+      ansible.builtin.include_role:
+        apply:
+          tags: [porg_lur]
+        name: apic_porg_lur
+      tags: [porg_lur]
+
+    - name: "Analytics topology"
+      ansible.builtin.include_role:
+        apply:
+          tags: [analytics]
+        name: apic_analytics_config
+      when: apic_analytics_enabled | default(true) | bool
+      tags: [analytics]
+
+    - name: "Nano Gateway topology"
+      ansible.builtin.include_role:
+        apply:
+          tags: [nano_gateway]
+        name: apic_nano_gateway
+      when: apic_nanogateway_enabled | default(true) | bool
+      tags: [nano_gateway]
+
+    - name: "webMethods Developer Portal topology"
+      ansible.builtin.include_role:
+        apply:
+          tags: [wm_devportal]
+        name: apic_wm_devportal
+      when: apic_wmdevportal_enabled | default(true) | bool
+      tags: [wm_devportal]
+
+    - name: "Catalogs: one per gateway"
+      ansible.builtin.include_role:
+        apply:
+          tags: [porg_gateways]
+        name: apic_porg_gateways
+      tags: [porg_gateways]
+
+    - name: "Catalogs: connect the portal"
+      ansible.builtin.include_role:
+        apply:
+          tags: [porg_portal]
+        name: apic_porg_portal
+      tags: [porg_portal]
+
+    - name: "Consumer orgs: one per catalog"
+      ansible.builtin.include_role:
+        apply:
+          tags: [consumer_orgs]
+        name: apic_consumer_orgs
+      tags: [consumer_orgs]
+
+    - name: "Nano Gateway traces to Integration Monitoring"
+      ansible.builtin.include_role:
+        apply:
+          tags: [nano_telemetry]
+        name: apic_nano_telemetry
+      when: apic_nano_monitoring.enabled | default(false) | bool
+      tags: [nano_telemetry]
+
+    - name: "Demo API: publish, application, subscription"
+      ansible.builtin.include_role:
+        apply:
+          tags: [demo_api]
+        name: apic_demo_api
+      when: apic_demo_api.enabled | default(false) | bool
+      tags: [demo_api]
+
+    - name: "Summary of access info"
+      ansible.builtin.include_role:
+        apply:
+          tags: [config_info]
+        name: apic_config_info
+      tags: [config_info]

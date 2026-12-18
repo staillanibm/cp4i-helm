@@ -1,8 +1,8 @@
+{{- /* Gate: every queue manager Running. */}}
 {{- if .Values.gate.enabled }}
-{{- $own := include "cp4i-lib.ownsSubscription" (dict "root" . "layer" "product") | eq "true" }}
-{{- $reqs := concat (list (dict "type" "csv" "key" "mq" "resync" $own)) (.Values.gate.extraRequires | default list) }}
-{{- if include "mq.tlsUsed" . }}
-{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "apps" "resource" "deployments" "name" "cert-manager-webhook" "namespace" .Values.pki.certManagerNamespace "for" "condition=Available") }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- range .Values.queueManagers }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "mq.ibm.com" "resource" "queuemanagers" "name" .name "for" "jsonpath={.status.phase}=Running") }}
 {{- end }}
-{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "2") }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
 {{- end }}

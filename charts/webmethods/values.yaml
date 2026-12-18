@@ -1,0 +1,77 @@
+# =============================================================================
+# webmethods – IBM webMethods Integration: the WebMethodsIntegration instance
+# (designer, API, Universal Messaging, PostgreSQL and Valkey datastores, Git)
+# and the WebMethodsIntegrationRuntimes that run its integrations.
+# Pass a versions matrix too: -f versions/cd.yaml (webmethods: CD only).
+#
+# Instances only: the operator comes from the cp4i-operators chart
+# (webmethods in subscribe). Needs cert-manager (cp4i-operators) and a block
+# (RWO) StorageClass. amd64 only.
+# =============================================================================
+
+global:
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+  license:
+    accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+  # versions: {}              # from versions/<channel>.yaml
+
+# spec.license of every instance. The license ID is read from the installed
+# operator (alm-example) unless set below.
+license:
+  use: IntegrationSoftwareNonProduction   # IntegrationSoftwareProduction | IntegrationSoftwareNonProduction
+  metric: VIRTUAL_PROCESSOR_CORE          # VIRTUAL_PROCESSOR_CORE | RESOURCE_UNIT
+
+# The spec of every instance starts from an alm-example of the operator (its
+# sizing profile), then the values below are applied.
+integration:
+  enabled: true
+  name: wmint
+  almExample: wmint01-s       # wmint01-s | wmint02-m | wmint03-l
+  # Empty = read from the installed operator (alm-example: "12.0.8", a channel
+  # that follows its new fixes; "12.0.8.0" pins one).
+  # Mandatory when rendering offline or with Argo CD.
+  version: ""
+  license: ""
+  storageClass: ""            # PostgreSQL, Valkey, UM, Git; empty = global.storage.blockClass, then the cluster default
+  # Merged last into spec (component sizes, routes, additionalCaCerts…), e.g.
+  #   drt: { resources: { limits: { memory: 4Gi } } }
+  extraSpec: {}
+
+# Defaults applied to every entry of runtimes (entries override them).
+runtimeDefaults:
+  almExample: wmintr01s       # wmintr01s | wmintr02m | wmintr03l
+  version: ""
+  license: ""
+  extraSpec: {}
+
+# WebMethodsIntegrationRuntimes, attached by the operator to the
+# WebMethodsIntegration of the same namespace.
+runtimes: []
+# - name: wmintruntime        # lowercase letters and digits, no hyphen (operator webhook)
+#   almExample: wmintr02m
+
+# End-to-end monitoring (monitoring chart): spec.telemetry.tracing
+# .integrationMonitoring of every instance.
+monitoring:
+  enabled: false
+
+# Workaround for FINDINGS.md #3 (sync to a runtime does nothing): a Job creates
+# the hybrid UM queues of the tenant that ico never creates, then restarts the
+# runtime pods if it created anything. Runs at each upgrade; idempotent.
+# Only rendered when runtimes is not empty.
+hybridQueues:
+  enabled: true
+  timeoutSeconds: 3600        # waits for the UM pod and the runtimes
+  image: ""                   # empty = image-registry…/openshift/cli:latest (needs oc)
+
+gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
+  enabled: true
+  timeoutSeconds: 3600        # 60 min: PostgreSQL, UM, Git, then the design time
+  image: ""
+  extraRequires: []

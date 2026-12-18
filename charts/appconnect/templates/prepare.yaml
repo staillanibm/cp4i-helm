@@ -5,13 +5,11 @@ Secrets that the generated Configurations reference (key "configuration"):
   monitoring  <vaultKeyConfiguration>  the vault key (kept once created)
               <vaultConfiguration>     the vault archive (zip, ibmint)
   mqClient    <name>.kdb / <name>.sth  the MQ key repository (openssl, runmqakm)
-and waits until the BAR server answers for the barURLs it serves.
 One container, the App Connect server image; curl for the Kubernetes API.
 */ -}}
 {{- $monitoring := include "appconnect.monitoringUsed" . }}
 {{- $mq := include "appconnect.mqClientUsed" . }}
-{{- $bars := include "appconnect.barServerURLs" . }}
-{{- if and (or $monitoring $mq $bars) (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/Configuration")) }}
+{{- if (or $monitoring $mq) }}
 {{- $ns := include "cp4i-lib.namespace" . }}
 {{- $m := .Values.integrationRuntimeDefaults.monitoring }}
 {{- $k := .Values.mqClientKeystore }}
@@ -178,14 +176,6 @@ data:
       rm -f "$W"/k.* "$W"/client.p12 "$W"/tls.* "$W"/ca-*.crt "$W"/k.rdb "$W"/k.crl
       echo "✓ MQ key repository: Secrets $KDB_NAME.kdb / $KDB_NAME.sth (label $KDB_LABEL, $i CA)"
     fi
-    if [ -n "${BAR_URLS:-}" ]; then
-      # BAR server of the chart: the App Connect webhook checks each barURL
-      # when a runtime is created.
-      for u in $BAR_URLS; do
-        until curl -sfI -o /dev/null "$u"; do echo "… waiting for $u"; sleep 5; done
-        echo "✓ BAR available: $u"
-      done
-    fi
     rm -f "$W/out"
 ---
 apiVersion: batch/v1
@@ -227,9 +217,6 @@ spec:
             - { name: NS, value: {{ $ns | quote }} }
             - { name: PART_OF, value: {{ .Release.Name | quote }} }
             - { name: HOME, value: /work }
-            {{- with $bars }}
-            - { name: BAR_URLS, value: {{ . | quote }} }
-            {{- end }}
             {{- if $monitoring }}
             - { name: KEY_SECRET, value: {{ $m.vaultKeyConfiguration | quote }} }
             - { name: VAULT_SECRET, value: {{ $m.vaultConfiguration | quote }} }

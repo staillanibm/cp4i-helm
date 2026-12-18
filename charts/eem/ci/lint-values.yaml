@@ -1,0 +1,20 @@
+# Offline rendering / linting only: no lookup is possible without a cluster.
+global:
+  license:
+    accept: true
+  storage:
+    blockClass: lint-block
+manager:
+  license: L-LINT-ONLY
+gatewayDefaults:
+  license: L-LINT-ONLY
+gateways:
+  - name: lint-gw
+    monitoring:
+      enabled: true
+      endpoint: lint-collector.lint.svc:11801
+monitoringCA:
+  certificate: |
+    -----BEGIN CERTIFICATE-----
+    LINT
+    -----END CERTIFICATE-----

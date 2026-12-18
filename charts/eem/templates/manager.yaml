@@ -1,0 +1,30 @@
+{{- if .Values.manager.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $m := .Values.manager }}
+{{- $storage := dict "type" $m.storage.type }}
+{{- if eq $m.storage.type "persistent-claim" }}
+{{- $_ := set $storage "storageClassName" (include "cp4i-lib.storageClass" (dict "root" . "kind" "block" "value" $m.storage.class)) }}
+{{- with $m.storage.size }}{{ $_ := set $storage "size" . }}{{ end }}
+{{- end }}
+{{- $container := dict "name" "manager" "resources" $m.resources }}
+{{- with $m.env }}{{ $_ := set $container "env" . }}{{ end }}
+{{- $spec := dict
+      "license" (include "eem.license" (dict "root" . "kind" "EventEndpointManagement" "example" $m.almExample "value" $m.license) | fromYaml)
+      "manager" (dict
+        "authConfig" (dict "authType" $m.authType)
+        "storage" $storage
+        "template" (dict "pod" (dict "spec" (dict "containers" (list $container))))) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($m.extraSpec | default dict)) }}
+apiVersion: events.ibm.com/v1beta1
+kind: EventEndpointManagement
+metadata:
+  name: {{ $m.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+    backup.events.ibm.com/component: eventendpointmanagement
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

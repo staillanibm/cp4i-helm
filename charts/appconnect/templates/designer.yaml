@@ -1,4 +1,4 @@
-{{- if and .Values.designer.enabled (include "cp4i-lib.renderInstances" (dict "root" . "api" "appconnect.ibm.com/v1beta1/DesignerAuthoring")) }}
+{{- if .Values.designer.enabled }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- $d := .Values.designer }}
 {{- $args := dict "root" . "kind" "DesignerAuthoring" "example" $d.almExample "value" $d.license }}
@@ -34,7 +34,6 @@ metadata:
     {{- include "appconnect.labels" (dict "root" . "component" "designerauthoring") | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
 {{- end }}

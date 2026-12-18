@@ -1,0 +1,49 @@
+{{- /*
+Event Gateways in the namespace of the Event Manager: the label
+events.ibm.com/manager registers them with it (the operator sets the manager
+endpoint, trust and credentials), no API key from the UI is needed.
+*/ -}}
+{{- range $entry := .Values.gateways }}
+{{- include "cp4i-lib.requireLicenseAccept" $ }}
+{{- $gw := include "eem.gateway" (dict "root" $ "gateway" $entry) | fromYaml }}
+{{- $container := dict "name" "egw" "resources" $gw.resources }}
+{{- $env := $gw.env | default list }}
+{{- $spec := dict
+      "license" (include "eem.license" (dict "root" $ "kind" "EventGateway" "example" $gw.almExample "value" $gw.license) | fromYaml)
+      "gatewayGroupName" $gw.groupName
+      "gatewayID" $gw.gatewayID
+      "replicas" ($gw.replicas | int)
+      "listeners" $gw.listeners }}
+{{- if $gw.monitoring.enabled }}
+{{- $m := $gw.monitoring }}
+{{- $_ := set $spec "openTelemetry" (dict
+      "endpoint" (include "cp4i-lib.monitoringEndpoint" (dict "root" $ "instance" $m.instance "endpoint" $m.endpoint "owner" (printf "gateway %s" $gw.name)))
+      "protocol" "grpc"
+      "interval" ($m.interval | int)
+      "tls" (dict "trustedCertificate" (dict "secretName" $.Values.monitoringCA.secretName "certificate" $.Values.monitoringCA.key))
+      "tracesEnablement" (list (dict "name" "kafkaRecord" "enabled" true))) }}
+{{- /* The collector authenticates the traces with the token of the monitoring
+chart, read from its Secret: it never appears in the CR. */}}
+{{- $env = concat (list
+      (dict "name" "E2EM_TOKEN" "valueFrom" (dict "secretKeyRef" (dict "name" $m.tokenSecret "key" "token")))
+      (dict "name" "OTEL_EXPORTER_OTLP_HEADERS" "value" "authorization=Bearer $(E2EM_TOKEN)")
+      (dict "name" "INITIATE_RECORD_TRACES" "value" "true")) $env }}
+{{- end }}
+{{- with $env }}{{ $_ := set $container "env" . }}{{ end }}
+{{- $_ := set $spec "template" (dict "pod" (dict "spec" (dict "containers" (list $container)))) }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($gw.extraSpec | default dict)) }}
+---
+apiVersion: events.ibm.com/v1beta1
+kind: EventGateway
+metadata:
+  name: {{ $gw.name }}
+  namespace: {{ include "cp4i-lib.namespace" $ }}
+  labels:
+    {{- include "cp4i-lib.labels" $ | nindent 4 }}
+    backup.events.ibm.com/component: eventgateway
+    events.ibm.com/manager: {{ $.Values.manager.name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  {{- toYaml $spec | nindent 2 }}
+{{- end }}

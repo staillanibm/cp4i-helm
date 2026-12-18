@@ -1,4 +1,3 @@
-{{- if include "cp4i-lib.renderInstances" (dict "root" . "api" "mq.ibm.com/v1beta1/QueueManager") }}
 {{- include "cp4i-lib.requireLicenseAccept" . }}
 {{- range $entry := .Values.queueManagers }}
 {{- $qm := include "mq.qm" (dict "root" $ "qm" $entry) | fromYaml }}
@@ -73,8 +72,6 @@ metadata:
     {{- include "cp4i-lib.labels" $ | nindent 4 }}
   annotations:
     argocd.argoproj.io/sync-wave: "4"
-    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   {{- toYaml $spec | nindent 2 }}
-{{- end }}
 {{- end }}

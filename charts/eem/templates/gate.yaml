@@ -1,0 +1,14 @@
+{{- /* Gate: the instances running (status.phase). A gateway created while its
+Event Manager is still starting fails (the manager Service does not exist yet)
+and the operator only reconciles it again when its spec changes: the gate then
+bumps an annotation of its pod template. */}}
+{{- if .Values.gate.enabled }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- if .Values.manager.enabled }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "events.ibm.com" "resource" "eventendpointmanagements" "name" .Values.manager.name "for" "jsonpath={.status.phase}=Running") }}
+{{- end }}
+{{- range .Values.gateways }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "events.ibm.com" "resource" "eventgateways" "name" .name "for" "jsonpath={.status.phase}=Running" "retryWhen" "{.status.phase}=Failed" "retryPatch" "{\"spec\":{\"template\":{\"annotations\":{\"cp4i.ibm.com/reconcile\":\"@NOW@\"}}}}") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
+{{- end }}

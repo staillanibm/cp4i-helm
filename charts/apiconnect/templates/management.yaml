@@ -1,0 +1,26 @@
+{{- if .Values.management.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+{{- $m := .Values.management }}
+{{- $spec := include "apiconnect.common" (dict "root" . "kind" "ManagementCluster" "example" "api-manager") | fromYaml }}
+{{- $_ := set $spec "profile" $m.profile }}
+{{- $_ = set $spec "databaseVolumeClaimTemplate" (dict "storageClassName" (include "cp4i-lib.storageClass" (dict "root" . "kind" "block" "value" $m.storageClass))) }}
+{{- /* Endpoints: no secretName / issuer, so that the operator issues their
+certificates with its ingress issuer (apiconnect.ingressIssuer). */}}
+{{- range $field, $host := dict "cloudManagerEndpoint" "apic-admin" "apiManagerEndpoint" "apic-manager" "consumerCatalogEndpoint" "apic-consumer-catalog" "platformAPIEndpoint" "apic-api" "consumerAPIEndpoint" "apic-consumer" }}
+{{- $_ := set $spec $field (include "apiconnect.endpoint" (dict "root" $ "name" $host) | fromYaml) }}
+{{- end }}
+{{- /* No client certificate secretName (analytics, devPortal, nanoGateway…):
+the operator issues the mTLS client certificates of Management towards the
+other subsystems itself (management-<subsystem>-client). */}}
+{{- $_ = set $spec "microServiceSecurity" "certManager" }}
+{{- $_ = set $spec "certManagerIssuer" (dict "name" "selfsigning-issuer" "kind" "Issuer") }}
+{{- $spec = mergeOverwrite $spec (deepCopy ($m.extraSpec | default dict)) }}
+apiVersion: management.apiconnect.ibm.com/v1beta1
+kind: ManagementCluster
+metadata:
+  {{- include "apiconnect.metadata" (dict "root" . "name" $m.name) | nindent 2 }}
+spec:
+  {{- toYaml $spec | nindent 2 }}
+---
+{{ include "apiconnect.generatedSecret" (dict "root" . "name" (printf "%s-admin-secret" $m.name) "data" (dict "password" "")) }}
+{{- end }}

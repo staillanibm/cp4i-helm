@@ -1,0 +1,15 @@
+# =============================================================================
+# eem – see charts/eem/values.yaml for every setting.
+# =============================================================================
+
+# Event Manager: users of the Platform Navigator (Keycloak).
+manager:
+  name: eem
+  authType: INTEGRATION_KEYCLOAK
+
+gateways:
+  # Kafka records through the gateway traced in Integration Monitoring.
+  - name: eem-gateway
+    gatewayID: egw-1
+    monitoring:
+      enabled: true

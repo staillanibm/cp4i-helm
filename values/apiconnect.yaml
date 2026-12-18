@@ -1,0 +1,11 @@
+# =============================================================================
+# apiconnect – see charts/apiconnect/values.yaml for every setting.
+# Minimal configuration: one replica per subsystem (profiles of the chart).
+# =============================================================================
+
+# Management (Cloud Manager, API Manager),
+# Analytics, Nano Gateway and webMethods Developer Portal: chart defaults.
+# The Nano Gateway needs nano.enabled in values/cp4i-operators.yaml.
+
+# Post-configuration (Ansible Job): provider org demo-org, catalog
+# sandbox-nano (Nano Gateway + Developer Portal), mail server MailPit.

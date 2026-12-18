@@ -1,0 +1,30 @@
+{{- /*
+Subscriptions of the products in subscribe, in the operator namespace of the
+scope. scope=namespace: the OperatorGroup of the CP4I namespace too (OLM allows
+a single one per namespace).
+*/ -}}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- if eq (include "cp4i-lib.scope" .) "namespace" }}
+{{- range (default (dict) (lookup "operators.coreos.com/v1" "OperatorGroup" $ns "")).items }}
+{{- if ne .metadata.name $.Values.operatorGroup.name }}
+{{- fail (printf "OperatorGroup %s already exists in %s: OLM allows a single one per namespace. Set operatorGroup.name=%s." .metadata.name $ns .metadata.name) }}
+{{- end }}
+{{- end }}
+---
+apiVersion: operators.coreos.com/v1
+kind: OperatorGroup
+metadata:
+  name: {{ .Values.operatorGroup.name }}
+  namespace: {{ $ns }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  targetNamespaces:
+    - {{ $ns }}
+{{- end }}
+{{- range $key := .Values.subscribe }}
+---
+{{ include "cp4i-lib.subscription" (dict "root" $ "key" $key "syncWave" "1" "config" (index ($.Values.subscriptionConfig | default dict) $key)) }}
+{{- end }}

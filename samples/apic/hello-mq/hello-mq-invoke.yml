@@ -1,0 +1,23 @@
+kind: Invoke
+apiVersion: api.ibm.com/v1
+metadata:
+  name: hello-mq-invoke
+  namespace: hello-mq
+  version: '1'
+  tags: []
+  labels:
+    gatewayTypes:
+      - nano
+spec:
+  endpoint:
+    http:
+      target:
+        url: http://hello-mq-ir.cp4i.svc:7800/hello
+        urlType: plain
+        version: HTTP/1.1
+        timeout: 30
+        # Always set on the Nano Gateway, even towards an http backend: it
+        # also secures the hop from the gateway to the API runtime. The
+        # profile must be configured in the catalog (post-configuration).
+        tlsClientProfile: tls-client-profile-default:1.0.0
+  output: response
