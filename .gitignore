@@ -7,3 +7,5 @@ templatesbuild/
 FINDINGS.md
 keystores
 cp4i.drawio
+*.bkp
+*.drawio.bkp
