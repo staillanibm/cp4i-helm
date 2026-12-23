@@ -1,9 +1,9 @@
-# webmethods
+# webmethods-int
 
 IBM webMethods Integration: the `WebMethodsIntegration` instance `wmint`
 (design time, API, Universal Messaging, PostgreSQL and Valkey datastores,
 Git) and the `WebMethodsIntegrationRuntime` instances of `runtimes`
-(`wmintruntime` in `values/webmethods.yaml`; lowercase letters and digits only, no hyphen), which the operator attaches
+(`wmintruntime` in `values/webmethods-int.yaml`; lowercase letters and digits only, no hyphen), which the operator attaches
 to the instance of the same namespace.
 
 The spec of each instance starts from a sizing profile of the operator
@@ -16,7 +16,7 @@ only (`versions/cd.yaml`). amd64 only.
 
 ## Prerequisites
 
-- `cp4i-operators` installed with `webmethods` in `subscribe`, its gate
+- `cp4i-operators` installed with `webmethodsIntegration` in `subscribe`, its gate
   ended with ✓. cert-manager comes with it.
 - A block (RWO) StorageClass: `integration.storageClass`, else
   `global.storage.blockClass`, else the cluster default.
@@ -25,7 +25,7 @@ only (`versions/cd.yaml`). amd64 only.
 
 ## Configuration
 
-`values/webmethods.yaml` (all settings: `values.yaml`):
+`values/webmethods-int.yaml` (all settings: `values.yaml`):
 
 | Value | Purpose |
 |---|---|
@@ -42,9 +42,9 @@ empty: set them when rendering offline or with Argo CD.
 
 ```bash
 set -a; . ./.env; set +a          # CP4I_NAMESPACE
-helm dependency update charts/webmethods
-helm upgrade --install webmethods charts/webmethods -n "$CP4I_NAMESPACE" \
-  -f versions/cd.yaml -f values/global.yaml -f values/webmethods.yaml
+helm dependency update charts/webmethods-int
+helm upgrade --install webmethods-int charts/webmethods-int -n "$CP4I_NAMESPACE" \
+  -f versions/cd.yaml -f values/global.yaml -f values/webmethods-int.yaml
 ```
 
 ## Follow
@@ -53,7 +53,7 @@ With the gate (default): it waits for the condition `Ready` of every
 instance (up to 60 minutes):
 
 ```bash
-oc logs -f job/webmethods-gate-1 -n "$CP4I_NAMESPACE" --pod-running-timeout=5m   # gate-<revision>
+oc logs -f job/webmethods-int-gate-1 -n "$CP4I_NAMESPACE" --pod-running-timeout=5m   # gate-<revision>
 ```
 
 Without the gate (`--set gate.enabled=false`):
@@ -65,7 +65,7 @@ oc wait webmethodsintegration/wmint -n "$CP4I_NAMESPACE" --for=condition=Ready -
 ## Check
 
 ```bash
-helm status webmethods -n "$CP4I_NAMESPACE"                                  # STATUS: deployed
+helm status webmethods-int -n "$CP4I_NAMESPACE"                                  # STATUS: deployed
 oc get webmethodsintegration,webmethodsintegrationruntime -n "$CP4I_NAMESPACE"
 oc get webmethodsintegration wmint -n "$CP4I_NAMESPACE" \
   -o jsonpath='{range .status.endpoints[*]}{.name}: {.uri}{"\n"}{end}'
@@ -73,14 +73,14 @@ oc get webmethodsintegration wmint -n "$CP4I_NAMESPACE" \
 
 ## Known issues
 
-See [FINDINGS.md](FINDINGS.md): Git accounts marked as shared are ignored when
+See [feedback/FINDINGS.md](../../feedback/FINDINGS.md): Git accounts marked as shared are ignored when
 a project is created; exposing a project needs a default runtime certificates
 store.
 
 ## Uninstall
 
 ```bash
-helm uninstall webmethods -n "$CP4I_NAMESPACE"
+helm uninstall webmethods-int -n "$CP4I_NAMESPACE"
 ```
 
 The PVCs of the datastores may stay: delete them to free the storage.

@@ -1,5 +1,5 @@
 apiVersion: v2
-name: webmethods
+name: webmethods-int
 description: IBM webMethods Integration for Cloud Pak for Integration - WebMethodsIntegration instance (design, API, Universal Messaging, PostgreSQL, Valkey) and its WebMethodsIntegrationRuntimes.
 type: application
 version: 0.1.0

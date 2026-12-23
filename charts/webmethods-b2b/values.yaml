@@ -1,0 +1,49 @@
+# =============================================================================
+# webmethods-b2b – IBM webMethods B2B: the B2BInstance (B2B runtime, cockpit UI,
+# docstore and its managed PostgreSQL database).
+# Pass a versions matrix too: -f versions/cd.yaml (webmethodsB2b: CD only).
+#
+# Instances only: the operator comes from the cp4i-operators chart
+# (webmethodsB2b in subscribe). Needs a block (RWO) StorageClass. amd64 only.
+# =============================================================================
+
+global:
+  # Where the operator runs (cp4i-operators), to read its CSV (alm-examples).
+  operators:
+    scope: namespace          # namespace | cluster -- same value for every chart
+    clusterNamespace: openshift-operators
+  license:
+    accept: false             # must be set to true explicitly
+  storage:
+    blockClass: ""            # RWO; empty = the cluster default StorageClass
+  # versions: {}              # from versions/<channel>.yaml
+
+# spec.license. The alm-examples of the operator carry no license ID: set it.
+license:
+  license: L-ZQRR-PJL9T4                  # L-ZQRR-PJL9T4 | L-AYUD-UEG8G (as listed by the CRD)
+  use: IntegrationSoftwareNonProduction   # IntegrationSoftwareProduction | IntegrationSoftwareNonProduction
+  metric: VIRTUAL_PROCESSOR_CORE          # VIRTUAL_PROCESSOR_CORE | RESOURCE_UNIT
+
+# The spec starts from an alm-example of the operator (its sizing profile),
+# then the values below are applied.
+instance:
+  enabled: true
+  name: b2b
+  # b2binstance-quickstart  : runtime 1, ui 1, database 1 x 10Gi
+  # b2binstance-development : runtime 2, ui 1, database 1 x 10Gi
+  # b2binstance-production  : runtime 3, ui 2, database 3 x 50Gi
+  almExample: b2binstance-quickstart
+  # Empty = read from the installed operator (alm-example).
+  # Mandatory when rendering offline or with Argo CD.
+  version: ""
+  storageClass: ""            # PostgreSQL; empty = global.storage.blockClass, then the cluster default
+  # Merged last into spec (component sizes…), e.g.
+  #   runtime: { replicas: 2 }
+  extraSpec: {}
+
+gate:
+  # false = no gate Job: nothing waits for the chart (helm returns at once).
+  enabled: true
+  timeoutSeconds: 3600
+  image: ""
+  extraRequires: []

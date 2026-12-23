@@ -1,0 +1,14 @@
+{{- if .Values.instance.enabled }}
+{{- include "cp4i-lib.requireLicenseAccept" . }}
+apiVersion: b2b.ibm.com/v1beta1
+kind: B2BInstance
+metadata:
+  name: {{ .Values.instance.name }}
+  namespace: {{ include "cp4i-lib.namespace" . }}
+  labels:
+    {{- include "cp4i-lib.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  {{- include "webmethods-b2b.spec" . | nindent 2 }}
+{{- end }}

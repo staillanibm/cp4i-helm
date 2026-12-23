@@ -23,7 +23,8 @@ charts/
   appconnect/      IBM App Connect: Dashboard, Switch Server, Designer, runtimes
   eem/             IBM Event Endpoint Management: Event Manager, Event Gateways
   apiconnect/      IBM API Connect: Management, Analytics, Nano Gateway, webMethods Developer Portal
-  webmethods/      IBM webMethods Integration: instance and runtimes (CD only)
+  webmethods-int/  IBM webMethods Integration: instance and runtimes (CD only)
+  webmethods-b2b/  IBM webMethods B2B: B2BInstance (CD only)
 versions/
   cd.yaml          operator catalogs of the Continuous Delivery channel
   sc2.yaml         operator catalogs of the Long Term Support channel
@@ -243,7 +244,8 @@ helm dependency update charts/mq
 helm dependency update charts/appconnect
 helm dependency update charts/eem
 helm dependency update charts/apiconnect
-helm dependency update charts/webmethods
+helm dependency update charts/webmethods-int
+helm dependency update charts/webmethods-b2b
 ```
 
 Check:
@@ -271,7 +273,8 @@ ready.
 | 5 | [`appconnect`](charts/appconnect/README.md) |
 | 6 | [`eem`](charts/eem/README.md) |
 | 7 | [`apiconnect`](charts/apiconnect/README.md) |
-| 8 | [`webmethods`](charts/webmethods/README.md) |
+| 8 | [`webmethods-int`](charts/webmethods-int/README.md) |
+| 9 | [`webmethods-b2b`](charts/webmethods-b2b/README.md) |
 
 The `-n` of every command is `$CP4I_NAMESPACE`, so each release sits next to
 its resources.
@@ -307,4 +310,5 @@ Applications then find their CRDs.
 | `mq` | available: QueueManagers (single instance / NativeHA), MQSC and INI ConfigMaps, TLS / mutual TLS certificates, traces to Integration Monitoring |
 | `eem` | available: Event Manager (Platform Navigator users), Event Gateways, traces to Integration Monitoring |
 | `apiconnect` | available: Management, Analytics, Nano Gateway, webMethods Developer Portal, post-configuration (Ansible) |
-| `webmethods` | available: WebMethodsIntegration instance, WebMethodsIntegrationRuntimes (CD only) |
+| `webmethods-int` | available: WebMethodsIntegration instance, WebMethodsIntegrationRuntimes (CD only) |
+| `webmethods-b2b` | available: B2BInstance (CD only) |

@@ -48,7 +48,8 @@ subscribe:
   # - appconnect
   # - eem
   # - apiconnect
-  # - webmethods          # CD only (versions/cd.yaml)
+  # - webmethodsIntegration   # CD only (versions/cd.yaml)
+  # - webmethodsB2b           # CD only (versions/cd.yaml)
 
 # Subscription spec.config per key of subscribe, applied by OLM to the operator
 # Deployment (resources, env, nodeSelector, tolerations…), e.g.

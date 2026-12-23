@@ -1,0 +1,8 @@
+{{- /* Gate: the B2BInstance with condition Ready. */}}
+{{- if .Values.gate.enabled }}
+{{- $reqs := .Values.gate.extraRequires | default list }}
+{{- if .Values.instance.enabled }}
+{{- $reqs = append $reqs (dict "type" "resource" "apiGroup" "b2b.ibm.com" "resource" "b2binstances" "name" .Values.instance.name "for" "condition=Ready") }}
+{{- end }}
+{{ include "cp4i-lib.gate" (dict "root" . "requires" $reqs "syncWave" "6") }}
+{{- end }}

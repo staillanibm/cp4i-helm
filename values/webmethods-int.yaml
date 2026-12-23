@@ -1,5 +1,5 @@
 # =============================================================================
-# webmethods – see charts/webmethods/values.yaml for every setting.
+# webmethods-int – see charts/webmethods-int/values.yaml for every setting.
 # =============================================================================
 
 integration:
@@ -8,6 +8,8 @@ integration:
 
 runtimes:
   - name: wmintruntime        # lowercase letters and digits only (operator webhook)
+    almExample: wmintr02m
+  - name: wmdesruntime        # runtime for webMethods Designer
     almExample: wmintr02m
 
 # Traces to the Integration Monitoring instance (monitoring chart, deployed

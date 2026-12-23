@@ -4,7 +4,7 @@
 {{- if not (regexMatch "^[a-z][a-z0-9]*$" ($r.name | default "")) }}
 {{- fail (printf "runtimes[].name %q: lowercase letters and digits only, starting with a letter (no hyphen: refused by the operator)." ($r.name | default "")) }}
 {{- end }}
-{{- $spec := include "webmethods.spec" (dict "root" $ "kind" "WebMethodsIntegrationRuntime" "example" $r.almExample "version" $r.version "license" $r.license "extraSpec" $r.extraSpec) | fromYaml }}
+{{- $spec := include "webmethods-int.spec" (dict "root" $ "kind" "WebMethodsIntegrationRuntime" "example" $r.almExample "version" $r.version "license" $r.license "extraSpec" $r.extraSpec) | fromYaml }}
 ---
 apiVersion: webmethods.ibm.com/v1beta1
 kind: WebMethodsIntegrationRuntime

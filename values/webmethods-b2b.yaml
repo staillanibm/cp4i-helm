@@ -1,0 +1,7 @@
+# =============================================================================
+# webmethods-b2b – see charts/webmethods-b2b/values.yaml for every setting.
+# =============================================================================
+
+instance:
+  name: b2b
+  almExample: b2binstance-development

@@ -1,11 +1,11 @@
 # =============================================================================
-# webmethods – IBM webMethods Integration: the WebMethodsIntegration instance
+# webmethods-int – IBM webMethods Integration: the WebMethodsIntegration instance
 # (designer, API, Universal Messaging, PostgreSQL and Valkey datastores, Git)
 # and the WebMethodsIntegrationRuntimes that run its integrations.
-# Pass a versions matrix too: -f versions/cd.yaml (webmethods: CD only).
+# Pass a versions matrix too: -f versions/cd.yaml (webmethodsIntegration: CD only).
 #
 # Instances only: the operator comes from the cp4i-operators chart
-# (webmethods in subscribe). Needs cert-manager (cp4i-operators) and a block
+# (webmethodsIntegration in subscribe). Needs cert-manager (cp4i-operators) and a block
 # (RWO) StorageClass. amd64 only.
 # =============================================================================
 
@@ -60,7 +60,7 @@ runtimes: []
 monitoring:
   enabled: false
 
-# Workaround for FINDINGS.md #3 (sync to a runtime does nothing): a Job creates
+# Workaround for feedback/FINDINGS.md #3 (sync to a runtime does nothing): a Job creates
 # the hybrid UM queues of the tenant that ico never creates, then restarts the
 # runtime pods if it created anything. Runs at each upgrade; idempotent.
 # Only rendered when runtimes is not empty.

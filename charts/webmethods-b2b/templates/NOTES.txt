@@ -1,0 +1,8 @@
+webmethods-b2b {{ .Chart.Version }} – release {{ .Release.Name }}.
+{{ include "cp4i-lib.gateNotes" . }}
+{{- $ns := include "cp4i-lib.namespace" . }}
+{{- if .Values.instance.enabled }}
+
+webMethods B2B instance: {{ .Values.instance.name }}
+  oc get b2binstance {{ .Values.instance.name }} -n {{ $ns }} -w
+{{- end }}

@@ -1,4 +1,4 @@
-webmethods {{ .Chart.Version }} – release {{ .Release.Name }}.
+webmethods-int {{ .Chart.Version }} – release {{ .Release.Name }}.
 {{ include "cp4i-lib.gateNotes" . }}
 {{- $ns := include "cp4i-lib.namespace" . }}
 {{- if .Values.integration.enabled }}

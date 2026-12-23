@@ -2,13 +2,13 @@
 Spec of a webMethods instance: the alm-example, then license, version,
 tracing and extraSpec. Args: root, kind, example, version, license, extraSpec.
 */}}
-{{- define "webmethods.spec" -}}
+{{- define "webmethods-int.spec" -}}
 {{- $root := .root -}}
-{{- $args := dict "root" $root "key" "webmethods" "kind" .kind "example" .example -}}
+{{- $args := dict "root" $root "key" "webmethodsIntegration" "kind" .kind "example" .example -}}
 {{- /* Offline with explicit version and license, the alm-example (sizing) is
-skipped when the versions matrix has no webmethods entry (sc2.yaml). */ -}}
+skipped when the versions matrix has no webmethodsIntegration entry (sc2.yaml). */ -}}
 {{- $spec := dict -}}
-{{- if hasKey (($root.Values.global).versions | default dict) "webmethods" -}}
+{{- if hasKey (($root.Values.global).versions | default dict) "webmethodsIntegration" -}}
 {{- $spec = include "cp4i-lib.almSpec" $args | fromJson -}}
 {{- end -}}
 {{- $_ := set $spec "license" (dict

@@ -11,7 +11,8 @@ subscribe:
   - appconnect
   - eem
   - apiconnect
-  - webmethods          # CD only: remove it with versions/sc2.yaml
+  - webmethodsIntegration   # CD only: remove it with versions/sc2.yaml
+  - webmethodsB2b           # CD only: remove it with versions/sc2.yaml
 
 # API Connect Nano Gateway (values/apiconnect.yaml): its Nano Gateway and
 # Valkey operators.
